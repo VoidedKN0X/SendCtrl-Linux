@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build an Alpine aarch64 sysroot (the phone's libraries and headers) for
-# cross-compiling ChatCtrl for Linux phones. No root, no qemu, no device:
+# cross-compiling the Ctrl apps for Linux phones. No root, no qemu, no device:
 # downloads apk-tools-static and the Alpine keys, then installs signed
 # packages into a plain folder.
 #   scripts/make-sysroot.sh [dir]   # default ~/.cache/chatctrl-linux/sysroot-aarch64

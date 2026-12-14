@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Receive, Send and Settings on the floating tab bar (as in the official LocalSend apps), in the
+//! Ctrl Tonal look: the "SendCtrl" wordmark at the top, the pill tab bar at the bottom.
+
+use std::cell::RefCell;
+
+use adw::prelude::*;
+
+use crate::i18n::t;
+use crate::ui::window::Window;
+
+thread_local! {
+    static STACK: RefCell<Option<adw::ViewStack>> = const { RefCell::new(None) };
+}
+
+/// The floating tab bar (CtrlBottomBar, the FilesCtrl implementation): a pill only as wide as its
+/// tabs, centred, in the see-through bar tone; the selected tab a soft accent pill with its icon and
+/// name, the others just their icon.
+fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static str)]) -> gtk::Box {
+    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+    bar.add_css_class("ctrl-tabbar");
+    bar.set_halign(gtk::Align::Center);
+    bar.set_valign(gtk::Align::End);
+    let mut parts: Vec<(&'static str, gtk::Button, gtk::Image, gtk::Label)> = vec![];
+    for (name, title, icon_name) in tabs {
+        let img = gtk::Image::from_icon_name(icon_name);
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        let inner = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        inner.set_halign(gtk::Align::Center);
+        inner.append(&img);
+        inner.append(&label);
+        let b = gtk::Button::builder().child(&inner).css_classes(["ctrl-tab"]).tooltip_text(*title).build();
+        b.update_property(&[gtk::accessible::Property::Label(title)]);
+        let (st, n) = (stack.clone(), *name);
+        b.connect_clicked(move |_| {
+            if st.visible_child_name().as_deref() != Some(n) {
+                crate::app::haptic("button-pressed");
+            }
+            st.set_visible_child_name(n);
+        });
+        bar.append(&b);
+        parts.push((name, b, img, label));
+    }
+    let update = move |st: &adw::ViewStack| {
+        let cur = st.visible_child_name();
+        for (name, b, img, label) in &parts {
+            let sel = cur.as_deref() == Some(*name);
+            if sel {
+                b.add_css_class("selected");
+            } else {
+                b.remove_css_class("selected");
+            }
+            img.set_pixel_size(if sel { 18 } else { 20 });
+            label.set_visible(sel);
+            b.set_has_tooltip(!sel);
+        }
+    };
+    update(stack);
+    stack.connect_visible_child_name_notify(update);
+    bar
+}
+
+pub fn select_tab(name: &str) {
+    STACK.with(|s| {
+        if let Some(st) = s.borrow().as_ref() {
+            st.set_visible_child_name(name);
+        }
+    });
+}
+
+/// A main tab: the wordmark on the left, `actions` on the right, then the content.
+fn tab(content: &impl IsA<gtk::Widget>, actions: &[&gtk::Widget]) -> adw::ToolbarView {
+    let hb = adw::HeaderBar::builder().show_title(false).css_classes(["top-bar"]).build();
+    hb.pack_start(&gtk::Label::builder().label("SendCtrl").css_classes(["wordmark"]).build());
+    for a in actions.iter().rev() {
+        hb.pack_end(*a);
+    }
+    let tv = adw::ToolbarView::new();
+    tv.add_top_bar(&hb);
+    tv.set_content(Some(content));
+    tv
+}
+
+pub fn page(win: &Window) -> adw::NavigationPage {
+    let stack = adw::ViewStack::new();
+    let history = crate::ui::widgets::square("document-open-recent-symbolic", t("History"));
+    {
+        let w = win.clone();
+        history.connect_clicked(move |_| w.push(&crate::ui::history::page(&w)));
+    }
+    let favs = crate::ui::widgets::square("emblem-favorite-symbolic", t("Favourites"));
+    {
+        let w = win.clone();
+        favs.connect_clicked(move |_| w.push(&crate::ui::favorites::page(&w)));
+    }
+    stack.add_titled(&tab(&crate::ui::receive::view(win), &[history.upcast_ref()]), Some("receive"), t("Receive"));
+    stack.add_titled(&tab(&crate::ui::send::view(win), &[favs.upcast_ref()]), Some("send"), t("Send"));
+    stack.add_titled(&tab(&crate::ui::settings::view(win), &[]), Some("settings"), t("Settings"));
+    let bar = tab_bar(&stack, &[("receive", t("Receive"), "folder-download-symbolic"), ("send", t("Send"), "document-send-symbolic"), ("settings", t("Settings"), "emblem-system-symbolic")]);
+    let overlay = gtk::Overlay::new();
+    overlay.set_child(Some(&stack));
+    overlay.add_overlay(&bar);
+    STACK.with(|s| s.replace(Some(stack.clone())));
+    // For checking screens on a device: SENDCTRL_TAB=receive|send|settings.
+    if let Ok(t) = std::env::var("SENDCTRL_TAB") {
+        stack.set_visible_child_name(&t);
+    }
+    adw::NavigationPage::builder().title("SendCtrl").tag("home").child(&overlay).build()
+}

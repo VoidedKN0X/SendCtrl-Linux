@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Translations for the Ctrl series Linux ports.
+"""Translations for the Ctrl series Linux ports (SendCtrl: t()/f() may be imported bare).
 
   i18n.py wrap <crate>                       mark user-facing strings (t() / f())
   i18n.py table <crate> <android-res-dir>    build data/i18n/{nl,fr,de}.json from the
@@ -191,7 +191,7 @@ def table(crate, res):
         for f in files:
             if f.endswith(".rs"):
                 s = open(os.path.join(root, f)).read()
-                used |= set(re.findall(r'crate::i18n::[tf]\("((?:[^"\\]|\\.)*)"', s))
+                used |= set(re.findall(r'(?:crate::i18n::|(?<![A-Za-z0-9_:.]))[tf]\("((?:[^"\\]|\\.)*)"', s))
     a = android(res)
     by_en = {}
     for k, v in a["en"].items():

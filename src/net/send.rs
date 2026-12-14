@@ -241,7 +241,7 @@ async fn run(e: Arc<Engine>, id: String, to: Device, items: Vec<Item>, mut cance
             }
             401 => {
                 let (tx, rx) = oneshot::channel();
-                e.emit(Event::PinNeeded { transfer: id.clone(), peer: to.alias.clone(), wrong: pin.is_some(), reply: tx });
+                e.emit(Event::PinNeeded { peer: to.alias.clone(), wrong: pin.is_some(), reply: tx });
                 let answer = tokio::select! {
                     a = rx => a.ok().flatten(),
                     _ = cancel.changed() => None,

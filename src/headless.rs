@@ -5,6 +5,7 @@
 //!   sendctrl --headless receive                 accept everything, print what happens
 //!   sendctrl --headless discover SECONDS        announce, print the devices found
 //!   sendctrl --headless scan                    the HTTP subnet scan, print the devices found
+//!   sendctrl --headless forget-keys             remove the test instance's keyring items
 //!   sendctrl --headless send HOST:PORT ITEM…    ITEM is a path or text:…; exit 0 when delivered
 //!                                               (SENDCTRL_TEST_PIN answers a PIN request)
 
@@ -24,6 +25,14 @@ pub fn run(args: &[String]) -> i32 {
         return 2;
     }
     let mode = args.first().map(String::as_str).unwrap_or("receive");
+    if mode == "forget-keys" {
+        // Removes this test instance's keyring items (application = com.vknxworks.SendCtrl.Test).
+        for k in [crate::data::keys::DATA, crate::data::keys::LOCK_PEPPER, crate::data::keys::LOCK_BIOMETRIC] {
+            crate::data::keys::delete(k);
+        }
+        println!("test keyring items removed");
+        return 0;
+    }
     let mut p = crate::data::prefs::load();
     if mode == "receive" {
         p.quick_save = "on".into();
@@ -50,7 +59,7 @@ async fn main(e: Arc<net::Engine>, rx: async_channel::Receiver<Event>, mode: &st
                 while let Ok(ev) = rx.recv().await {
                     if let Event::Devices(d) = ev {
                         for d in d {
-                            println!("DEVICE {} {} {}:{} https={} type={} model={:?} version={} fp={}", d.alias, d.ip, d.ip, d.port, d.https, d.kind.as_str(), d.model, d.version, d.fingerprint);
+                            println!("DEVICE {} {} {}:{} https={} type={} model={:?} version={} download={} fp={}", d.alias, d.ip, d.ip, d.port, d.https, d.kind.as_str(), d.model, d.version, d.download, d.fingerprint);
                         }
                     }
                 }

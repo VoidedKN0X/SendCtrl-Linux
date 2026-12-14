@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Receive: who you are to other devices (name, address), whether SendCtrl is listening, Quick
+//! save (off, favourites, on) and the latest of what arrived.
+
+use adw::prelude::*;
+
+use crate::data::{history, prefs};
+use crate::i18n::{f, t};
+use crate::ui::widgets::{self, section};
+use crate::ui::window::{Changed, Window};
+
+pub fn view(win: &Window) -> gtk::ScrolledWindow {
+    let (sw, col) = widgets::page_column();
+
+    // The hero: a radar disc in a soft ring, the name, the address and the status.
+    let ring = gtk::Box::builder().halign(gtk::Align::Center).margin_top(20).css_classes(["ctrl-ring"]).build();
+    let radar = gtk::Image::builder().icon_name("network-transmit-receive-symbolic").css_classes(["ctrl-radar"]).build();
+    ring.append(&radar);
+    col.append(&ring);
+    let alias = gtk::Label::builder().css_classes(["ctrl-alias"]).margin_top(18).wrap(true).justify(gtk::Justification::Center).build();
+    col.append(&alias);
+    let meta = gtk::Label::builder().css_classes(["ctrl-meta"]).margin_top(6).wrap(true).justify(gtk::Justification::Center).selectable(false).build();
+    col.append(&meta);
+    let status_box = gtk::Box::builder().halign(gtk::Align::Center).margin_top(12).build();
+    col.append(&status_box);
+    let hint = gtk::Label::builder().css_classes(["dim-label"]).margin_top(10).wrap(true).justify(gtk::Justification::Center).build();
+    col.append(&hint);
+
+    let refresh_hero = {
+        let (w, alias, meta, status_box, ring, radar, hint) = (win.clone(), alias.clone(), meta.clone(), status_box.clone(), ring.clone(), radar.clone(), hint.clone());
+        move || {
+            let c = w.engine().config();
+            alias.set_label(&c.alias);
+            let ips: Vec<String> = crate::net::iface::ipv4(c.loopback_only).iter().map(|i| i.addr.to_string()).collect();
+            let addr = if ips.is_empty() { t("No network").to_string() } else { ips.join(" · ") };
+            let fp = w.engine().fingerprint();
+            meta.set_label(&format!("{addr} · {} {} · #{}", t("port"), c.port, &fp[..fp.len().min(4)]));
+            while let Some(c) = status_box.first_child() {
+                status_box.remove(&c);
+            }
+            let on = w.i().server_running.get();
+            status_box.append(&widgets::status(if on { t("Ready to receive") } else { t("Not receiving") }, on));
+            for x in [ring.upcast_ref::<gtk::Widget>(), radar.upcast_ref()] {
+                if on {
+                    x.remove_css_class("off");
+                } else {
+                    x.add_css_class("off");
+                }
+            }
+            if on {
+                ring.add_css_class("pulse");
+            } else {
+                ring.remove_css_class("pulse");
+            }
+            let err = w.i().server_error.borrow().clone();
+            let text = if let Some(e) = err {
+                f("Couldn't listen on port {port}: {error}", &[("port", &c.port), ("error", &e)])
+            } else if !c.receive {
+                t("Receiving is off in Settings.").to_string()
+            } else if !w.i().multicast_ok.get() {
+                t("Not connected to a network. Others can't find this phone until it joins Wi-Fi or a hotspot.").to_string()
+            } else {
+                t("Open LocalSend or SendCtrl on the other device, on the same network.").to_string()
+            };
+            hint.set_label(&text);
+        }
+    };
+    refresh_hero();
+    {
+        let weak = alias.downgrade();
+        win.subscribe(move |c| {
+            if weak.upgrade().is_none() {
+                return false;
+            }
+            if matches!(c, Changed::Server | Changed::Prefs) {
+                refresh_hero();
+            }
+            true
+        });
+    }
+
+    // Quick save
+    col.append(&section(t("Quick save"), &[]));
+    let qs = prefs::load().quick_save;
+    let seg = widgets::segment(&[("off", t("Off").to_string()), ("favorites", t("Favourites").to_string()), ("on", t("On").to_string())], &qs, {
+        let w = win.clone();
+        move |k| {
+            let k = k.to_string();
+            prefs::update(|p| p.quick_save = k.clone());
+            w.changed(Changed::Prefs);
+            if k == "on" {
+                w.toast(t("Everything sent to you is saved without asking"));
+            }
+        }
+    });
+    col.append(&seg);
+    let qs_note = gtk::Label::builder()
+        .label(t("Off: you accept every request. Favourites: requests from your favourite devices are saved by themselves. On: everything is saved without asking."))
+        .wrap(true)
+        .xalign(0.0)
+        .css_classes(["dim-label", "caption"])
+        .margin_start(16)
+        .margin_top(8)
+        .build();
+    col.append(&qs_note);
+
+    // The latest received
+    let all = gtk::Button::builder().label(t("See all")).css_classes(["flat"]).build();
+    {
+        let w = win.clone();
+        all.connect_clicked(move |_| w.push(&crate::ui::history::page(&w)));
+    }
+    col.append(&section(t("Recently received"), &[all.upcast_ref()]));
+    let list = widgets::list();
+    col.append(&list);
+    let fill = {
+        let (w, list) = (win.clone(), list.clone());
+        move || {
+            list.remove_all();
+            let items = history::list();
+            if items.is_empty() {
+                let r = widgets::row(Some("folder-download-symbolic"), t("Nothing received yet"), Some(&f("Files are saved in {folder}", &[("folder", &prefs::load().destination)])));
+                list.append(&r);
+                return;
+            }
+            for e in items.into_iter().take(5) {
+                list.append(&crate::ui::history::entry_row(&w, &e));
+            }
+        }
+    };
+    fill();
+    {
+        let weak = list.downgrade();
+        win.subscribe(move |c| {
+            if weak.upgrade().is_none() {
+                return false;
+            }
+            if matches!(c, Changed::History | Changed::Prefs) {
+                fill();
+            }
+            true
+        });
+    }
+    sw
+}

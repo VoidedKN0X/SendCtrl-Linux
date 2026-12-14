@@ -1,0 +1,427 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Settings, grouped as in the official LocalSend apps (receive, send, network) plus what the Ctrl
+//! series adds (background, app lock, look).
+
+use adw::prelude::*;
+use gtk::gio;
+
+use crate::data::{integration, keys, lock, prefs};
+use crate::i18n::{f, t};
+use crate::rt;
+use crate::ui::lock as lock_ui;
+use crate::ui::widgets::{self, choice_row, entry_row, group, row, switch_row};
+use crate::ui::window::{Changed, Window};
+
+fn changed(win: &Window) {
+    win.changed(Changed::Prefs);
+    win.changed(Changed::Server);
+}
+
+/// Asks for the PIN other devices must enter to send to you.
+pub fn set_receive_pin(win: &Window, done: impl Fn(bool) + 'static) {
+    let entry = gtk::PasswordEntry::builder().show_peek_icon(true).activates_default(true).build();
+    entry.add_css_class("card");
+    let d = adw::AlertDialog::new(Some(t("Receive PIN")), Some(t("Devices that send to you must enter this PIN first. Use letters or digits.")));
+    d.set_extra_child(Some(&entry));
+    d.add_responses(&[("cancel", t("Cancel")), ("ok", t("Save"))]);
+    d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
+    d.set_default_response(Some("ok"));
+    let w = win.clone();
+    d.connect_response(None, move |_, r| {
+        let pin = entry.text().trim().to_string();
+        if r != "ok" || pin.is_empty() {
+            done(false);
+            return;
+        }
+        match keys::encrypt_secret(&pin) {
+            Ok(sealed) => {
+                prefs::update(|p| {
+                    p.pin_sealed = sealed.clone();
+                    p.require_pin = true;
+                });
+                changed(&w);
+                done(true);
+            }
+            Err(e) => {
+                w.toast(&e.to_string());
+                done(false);
+            }
+        }
+    });
+    d.present(Some(win.widget()));
+}
+
+fn receive_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
+    let g = group(Some(t("Receive")), None);
+    let w = win.clone();
+    g.add(&switch_row(t("Receive files"), Some(t("Other devices can find this phone and send to it")), Some("network-transmit-receive-symbolic"), p.receive, move |on| {
+        prefs::update(|p| p.receive = on);
+        changed(&w);
+    }));
+    let w = win.clone();
+    g.add(&choice_row(
+        win.widget(),
+        t("Quick save"),
+        Some("folder-download-symbolic"),
+        vec![("off".into(), t("Off").into()), ("favorites".into(), t("From favourites").into()), ("on".into(), t("On").into())],
+        &p.quick_save,
+        move |v| {
+            let v = v.to_string();
+            prefs::update(|p| p.quick_save = v.clone());
+            changed(&w);
+        },
+    ));
+    let w = win.clone();
+    let pin_row = switch_row(t("Require PIN"), Some(t("Senders must enter a PIN you choose")), Some("dialog-password-symbolic"), p.require_pin, move |on| {
+        let cur = prefs::load().require_pin;
+        if on == cur {
+            return;
+        }
+        if on {
+            let w2 = w.clone();
+            set_receive_pin(&w, move |ok| {
+                if !ok {
+                    w2.changed(Changed::Prefs);
+                }
+            });
+        } else {
+            prefs::update(|p| {
+                p.require_pin = false;
+                p.pin_sealed.clear();
+            });
+            changed(&w);
+        }
+    });
+    {
+        let weak = pin_row.downgrade();
+        win.subscribe(move |c| {
+            let Some(r) = weak.upgrade() else { return false };
+            if *c == Changed::Prefs {
+                let on = prefs::load().require_pin;
+                if r.is_active() != on {
+                    r.set_active(on);
+                }
+            }
+            true
+        });
+    }
+    g.add(&pin_row);
+    // Destination
+    let dest = row(Some("folder-symbolic"), t("Save to"), Some(&p.destination));
+    dest.set_activatable(true);
+    dest.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    {
+        let (w, dest) = (win.clone(), dest.clone());
+        dest.clone().connect_activated(move |_| {
+            lock_ui::expect_return();
+            let d = gtk::FileDialog::builder().title(t("Save to")).modal(true).initial_folder(&gio::File::for_path(prefs::load().destination)).build();
+            let (w, dest) = (w.clone(), dest.clone());
+            let parent = w.widget().clone();
+            d.select_folder(Some(&parent), None::<&gio::Cancellable>, move |r| {
+                if let Some(p) = r.ok().and_then(|f| f.path()) {
+                    let s = p.display().to_string();
+                    dest.set_subtitle(&widgets::glib_escape(&s));
+                    prefs::update(|x| x.destination = s.clone());
+                    changed(&w);
+                }
+            });
+        });
+    }
+    let reset = gtk::Button::builder().icon_name("edit-undo-symbolic").tooltip_text(t("Back to Downloads/SendCtrl")).css_classes(["flat", "circular"]).valign(gtk::Align::Center).build();
+    {
+        let (w, dest) = (win.clone(), dest.clone());
+        reset.connect_clicked(move |_| {
+            let s = prefs::default_destination().display().to_string();
+            dest.set_subtitle(&widgets::glib_escape(&s));
+            prefs::update(|x| x.destination = s.clone());
+            changed(&w);
+        });
+    }
+    dest.add_suffix(&reset);
+    g.add(&dest);
+    let w = win.clone();
+    g.add(&switch_row(t("Save to history"), Some(t("Keep a list of what you received")), Some("document-open-recent-symbolic"), p.save_history, move |on| {
+        prefs::update(|p| p.save_history = on);
+        changed(&w);
+    }));
+    let w = win.clone();
+    g.add(&switch_row(t("Verify checksums"), Some(t("Check each file against the SHA-256 the sender gives")), Some("security-high-symbolic"), p.verify_checksums, move |on| {
+        prefs::update(|p| p.verify_checksums = on);
+        changed(&w);
+    }));
+    g.add(&switch_row(t("Auto finish"), Some(t("Close the progress screen when everything has arrived")), Some("object-select-symbolic"), p.auto_finish, |on| {
+        prefs::update(|p| p.auto_finish = on);
+    }));
+    g
+}
+
+fn send_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
+    let g = group(Some(t("Send")), None);
+    let w = win.clone();
+    g.add(&switch_row(t("Create checksums"), Some(t("Send the SHA-256 of each file so the receiver can check it. Takes a moment for big files")), Some("security-high-symbolic"), p.create_checksums, move |on| {
+        prefs::update(|p| p.create_checksums = on);
+        changed(&w);
+    }));
+    g
+}
+
+fn network_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
+    let g = group(Some(t("Network")), Some(t("Changes to the port, encryption and multicast address restart receiving.")));
+    let w = win.clone();
+    g.add(&entry_row(t("Device name"), &p.alias, move |v| {
+        let v = v.trim().to_string();
+        if !v.is_empty() {
+            prefs::update(|p| p.alias = v.clone());
+            changed(&w);
+            w.engine().announce();
+        }
+    }));
+    let w = win.clone();
+    g.add(&entry_row(t("Device model"), &p.device_model, move |v| {
+        let v = v.trim().to_string();
+        prefs::update(|p| p.device_model = v.clone());
+        changed(&w);
+    }));
+    let w = win.clone();
+    g.add(&choice_row(
+        win.widget(),
+        t("Device type"),
+        Some("phone-symbolic"),
+        vec![("mobile".into(), t("Mobile").into()), ("desktop".into(), t("Desktop").into()), ("web".into(), t("Web").into()), ("headless".into(), t("Headless").into()), ("server".into(), t("Server").into())],
+        &p.device_type,
+        move |v| {
+            let v = v.to_string();
+            prefs::update(|p| p.device_type = v.clone());
+            changed(&w);
+        },
+    ));
+    let w = win.clone();
+    let port = entry_row(t("Port"), &p.port.to_string(), move |v| match v.trim().parse::<u16>() {
+        Ok(n) if n >= 1024 => {
+            prefs::update(|p| p.port = n);
+            changed(&w);
+            if n != 53317 {
+                w.toast(&f("postmarketOS' firewall only opens 53317. To receive on {port}, run: sudo sh install.sh --open-port {port}", &[("port", &n)]));
+            }
+        }
+        _ => w.toast(t("Use a port from 1024 to 65535")),
+    });
+    port.set_input_purpose(gtk::InputPurpose::Digits);
+    g.add(&port);
+    let w = win.clone();
+    g.add(&switch_row(t("Encryption"), Some(t("HTTPS with this phone's own certificate. Every LocalSend app has it on")), Some("channel-secure-symbolic"), p.https, move |on| {
+        prefs::update(|p| p.https = on);
+        changed(&w);
+        if !on {
+            w.toast(t("Without encryption, files travel readable by anyone on the network"));
+        }
+    }));
+    let w = win.clone();
+    g.add(&entry_row(t("Multicast address"), &p.multicast_group, move |v| match v.trim().parse::<std::net::Ipv4Addr>() {
+        Ok(a) if a.is_multicast() => {
+            prefs::update(|p| p.multicast_group = a.to_string());
+            changed(&w);
+        }
+        _ => w.toast(t("Use a multicast address such as 224.0.0.167")),
+    }));
+    let w = win.clone();
+    g.add(&choice_row(
+        win.widget(),
+        t("Discovery timeout"),
+        Some("content-loading-symbolic"),
+        vec![("500".into(), "500 ms".into()), ("1000".into(), "1 s".into()), ("2000".into(), "2 s".into()), ("5000".into(), "5 s".into())],
+        &p.discovery_timeout_ms.to_string(),
+        move |v| {
+            let n = v.parse().unwrap_or(500);
+            prefs::update(|p| p.discovery_timeout_ms = n);
+            changed(&w);
+        },
+    ));
+    g
+}
+
+thread_local! {
+    static HOLD: std::cell::RefCell<Option<gio::ApplicationHoldGuard>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Background mode keeps the app (and so the receiver) running with the window closed.
+pub fn set_hold(app: &adw::Application, on: bool) {
+    HOLD.with(|h| {
+        let mut h = h.borrow_mut();
+        if on && h.is_none() {
+            *h = Some(app.hold());
+        } else if !on {
+            h.take();
+        }
+    });
+}
+
+fn background_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
+    let g = group(Some(t("Background")), None);
+    let w = win.clone();
+    g.add(&switch_row(t("Receive in the background"), Some(t("Keep receiving with the window closed, and start at login. Requests show as notifications with Accept and Decline")), Some("folder-download-symbolic"), p.background, move |on| {
+        prefs::update(|p| p.background = on);
+        set_hold(w.app(), on);
+    }));
+    g.add(&switch_row(t("Show in \"Open with\" and share menus"), Some(t("Other apps and the file manager can send files with SendCtrl")), Some("document-send-symbolic"), integration::is_on() || p.open_with && crate::test_mode(), |on| {
+        prefs::update(|p| p.open_with = on);
+    }));
+    let quit = row(Some("system-shutdown-symbolic"), t("Stop SendCtrl"), Some(t("Until you open it again or log in")));
+    quit.set_activatable(true);
+    {
+        let w = win.clone();
+        quit.connect_activated(move |_| {
+            w.engine().shutdown();
+            w.app().quit();
+        });
+    }
+    g.add(&quit);
+    g
+}
+
+fn privacy_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
+    let lock_on = lock::enabled();
+    let g = group(Some(t("Privacy and security")), Some(t("SendCtrl has no analytics or tracking. It only talks to devices on your own network.")));
+    let w = win.clone();
+    let sw = switch_row(t("App lock"), Some(t("Ask for an app PIN (and optionally your fingerprint) when opening SendCtrl. Receiving in the background keeps working")), Some("system-lock-screen-symbolic"), lock_on, move |on| {
+        if on == lock::enabled() {
+            return;
+        }
+        let w2 = w.clone();
+        lock_ui::pin_request(&w, if on { lock_ui::Request::Enable } else { lock_ui::Request::Disable }, move || w2.changed(Changed::Prefs));
+    });
+    sw.connect_map(|r| r.set_active(lock::enabled()));
+    g.add(&sw);
+    if lock_on {
+        let w = win.clone();
+        let change = row(Some("dialog-password-symbolic"), t("Change app PIN"), Some(&f("At least {a0} digits, separate from your phone's PIN", &[("a0", &lock::PIN_MIN)])));
+        change.set_activatable(true);
+        change.connect_activated(move |_| lock_ui::pin_request(&w, lock_ui::Request::Change, || {}));
+        g.add(&change);
+        let w = win.clone();
+        let bio = switch_row(t("Unlock with fingerprint"), Some(t("The PIN is still needed after a restart and every 72 hours.")), Some("auth-fingerprint-symbolic"), lock::biometric_enabled(), move |on| {
+            if on == lock::biometric_enabled() {
+                return;
+            }
+            if !on {
+                lock::disable_biometric();
+                return;
+            }
+            let w = w.clone();
+            rt::spawn_local(async move {
+                if !lock_ui::fingerprint_available().await {
+                    w.toast(t("Set up a fingerprint on this phone first"));
+                } else if !(lock_ui::verify_fingerprint().await && lock::enable_biometric(&lock_ui::fingers().await.unwrap_or_default())) {
+                    w.toast(t("Couldn't set up fingerprint unlock"));
+                }
+            });
+        });
+        bio.connect_map(|r| r.set_active(lock::biometric_enabled()));
+        g.add(&bio);
+        g.add(&choice_row(
+            win.widget(),
+            t("Lock again"),
+            Some("alarm-symbolic"),
+            vec![
+                ("IMMEDIATELY".to_string(), t("As soon as you leave the app").to_string()),
+                ("MINUTE_1".into(), t("After 1 minute away").into()),
+                ("MINUTES_5".into(), t("After 5 minutes away").into()),
+                ("MINUTES_15".into(), t("After 15 minutes away").into()),
+                ("HOUR_1".into(), t("After 1 hour away").into()),
+                ("RESTART".into(), t("Only when the app restarts").into()),
+            ],
+            &p.lock_timeout,
+            |v| {
+                let v = v.to_string();
+                prefs::update(|p| p.lock_timeout = v.clone());
+            },
+        ));
+    }
+    // As on Android: the look's two switches at the end of Privacy and security.
+    g.add(&switch_row(t("Colour from wallpaper"), Some(t("Use your phone's accent colour instead of SendCtrl's own")), Some("preferences-color-symbolic"), p.system_accent, |on| {
+        let p = prefs::update(|p| p.system_accent = on);
+        crate::theme::set_options(p.system_accent, p.reduce_transparency);
+    }));
+    g.add(&switch_row(t("Reduce transparency"), Some(t("A solid tab bar instead of a see-through one")), Some("view-reveal-symbolic"), p.reduce_transparency, |on| {
+        let p = prefs::update(|p| p.reduce_transparency = on);
+        crate::theme::set_options(p.system_accent, p.reduce_transparency);
+    }));
+    g
+}
+
+fn appearance_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
+    let g = group(Some(t("Appearance")), None);
+    g.add(&choice_row(
+        win.widget(),
+        t("Theme"),
+        Some("weather-clear-symbolic"),
+        vec![("system".into(), t("System").into()), ("light".into(), t("Light").into()), ("dark".into(), t("Dark").into()), ("black".into(), t("Black").into())],
+        &p.theme,
+        |v| {
+            let v = v.to_string();
+            prefs::update(|p| p.theme = v.clone());
+            crate::theme::apply(&v);
+        },
+    ));
+    g
+}
+
+fn about_group(win: &Window) -> adw::PreferencesGroup {
+    let g = group(Some(t("About")), Some(t("SendCtrl speaks the LocalSend protocol (v2.2, and v1 for old apps), so it works with the official LocalSend apps on Android, iOS, Windows, macOS and Linux. It is not made by or affiliated with the LocalSend project.")));
+    g.add(&row(Some("help-about-symbolic"), t("Version"), Some(env!("CARGO_PKG_VERSION"))));
+    let fp = win.engine().fingerprint();
+    let id = row(Some("channel-secure-symbolic"), t("Device ID"), Some(&fp));
+    id.set_subtitle_lines(3);
+    id.set_subtitle_selectable(true);
+    let copy = gtk::Button::builder().icon_name("edit-copy-symbolic").tooltip_text(t("Copy")).css_classes(["flat", "circular"]).valign(gtk::Align::Center).build();
+    {
+        let w = win.clone();
+        copy.connect_clicked(move |_| crate::ui::history::copy_text(&w, &w.engine().fingerprint()));
+    }
+    id.add_suffix(&copy);
+    g.add(&id);
+    if !win.i().identity_saved {
+        g.add(&row(Some("dialog-warning-symbolic"), t("The keyring isn't available"), Some(t("This phone gets a new device ID every time SendCtrl starts, so favourites on other devices won't recognise it."))));
+    }
+    g.add(&row(Some("network-wired-symbolic"), t("Firewall"), Some(t("postmarketOS opens port 53317 (UDP and TCP) for LocalSend. A different port needs: sudo sh install.sh --open-port PORT"))));
+    g.add(&row(Some("x-office-document-symbolic"), t("Licence"), Some("GPL-3.0")));
+    g
+}
+
+pub fn view(win: &Window) -> gtk::ScrolledWindow {
+    let (sw, col) = widgets::page_column();
+    let p = prefs::load();
+    col.append(&gtk::Label::builder().label(t("Settings")).css_classes(["page-title"]).xalign(0.0).margin_start(4).margin_top(4).margin_bottom(4).build());
+    for g in [receive_group(win, &p), send_group(win, &p), network_group(win, &p), background_group(win, &p), appearance_group(win, &p), privacy_group(win, &p), about_group(win)] {
+        g.set_margin_top(14);
+        col.append(&g);
+    }
+    // The lock rows depend on whether the lock is on: rebuild this tab when that changes.
+    let holder = col.clone();
+    let w = win.clone();
+    let weak = holder.downgrade();
+    let was = std::cell::Cell::new(lock::enabled());
+    win.subscribe(move |c| {
+        let Some(col) = weak.upgrade() else { return false };
+        if *c == Changed::Prefs && was.get() != lock::enabled() {
+            was.set(lock::enabled());
+            // Replace the privacy group (the 7th child after the title).
+            let mut i = 0;
+            let mut child = col.first_child();
+            while let Some(ch) = child {
+                child = ch.next_sibling();
+                if i == 6 {
+                    let p = prefs::load();
+                    let g = privacy_group(&w, &p);
+                    g.set_margin_top(14);
+                    col.insert_child_after(&g, Some(&ch));
+                    col.remove(&ch);
+                    break;
+                }
+                i += 1;
+            }
+        }
+        true
+    });
+    sw
+}

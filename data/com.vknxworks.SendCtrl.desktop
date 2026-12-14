@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=SendCtrl
+GenericName=Nearby sharing
+GenericName[nl]=Delen in de buurt
+GenericName[fr]=Partage à proximité
+GenericName[de]=Teilen in der Nähe
+Comment=Send files and text to nearby devices (LocalSend compatible)
+Comment[nl]=Stuur bestanden en tekst naar apparaten in de buurt (werkt met LocalSend)
+Comment[fr]=Envoyez des fichiers et du texte aux appareils à proximité (compatible LocalSend)
+Comment[de]=Sende Dateien und Text an Geräte in der Nähe (kompatibel mit LocalSend)
+Exec=sendctrl
+Icon=com.vknxworks.SendCtrl
+Terminal=false
+Categories=Network;FileTransfer;GTK;
+Keywords=LocalSend;share;send;receive;transfer;AirDrop;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

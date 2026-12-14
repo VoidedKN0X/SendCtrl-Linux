@@ -25,7 +25,7 @@ pub struct Prefs {
     // Appearance
     /// "system", "light", "dark" or "black".
     pub theme: String,
-    /// The phone's accent colour instead of SendCtrl's lime.
+    /// "Colour from wallpaper": the phone's accent colour instead of SendCtrl's lime (on by default, as on Android).
     pub system_accent: bool,
     pub reduce_transparency: bool,
     // This device
@@ -62,7 +62,8 @@ pub struct Prefs {
     /// List SendCtrl in other apps' "Open with" and share menus.
     pub open_with: bool,
     // Privacy
-    pub app_lock_timeout: u32,
+    /// IMMEDIATELY, MINUTE_1, MINUTES_5, MINUTES_15, HOUR_1 or RESTART (as on Android).
+    pub lock_timeout: String,
     /// The fingerprint sent in plain HTTP mode.
     pub http_token: String,
 }
@@ -107,7 +108,7 @@ impl Default for Prefs {
     fn default() -> Self {
         Self {
             theme: "system".into(),
-            system_accent: false,
+            system_accent: true,
             reduce_transparency: false,
             alias: random_alias(),
             device_model: system_model(),
@@ -129,8 +130,22 @@ impl Default for Prefs {
             favorites: vec![],
             background: false,
             open_with: true,
-            app_lock_timeout: 0,
+            lock_timeout: "IMMEDIATELY".into(),
             http_token: uuid::Uuid::new_v4().to_string(),
+        }
+    }
+}
+
+impl Prefs {
+    /// Seconds away before the app lock locks again; None: only when the app restarts.
+    pub fn lock_timeout_secs(&self) -> Option<i64> {
+        match self.lock_timeout.as_str() {
+            "MINUTE_1" => Some(60),
+            "MINUTES_5" => Some(300),
+            "MINUTES_15" => Some(900),
+            "HOUR_1" => Some(3600),
+            "RESTART" => None,
+            _ => Some(0),
         }
     }
 }
@@ -223,7 +238,6 @@ pub fn engine_config(p: &Prefs) -> net::Config {
         save_history: p.save_history,
         timeout_ms: p.discovery_timeout_ms,
         receive: p.receive,
-        test,
         loopback_only: false,
         test_peer_port: None,
     };

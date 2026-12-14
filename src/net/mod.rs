@@ -30,7 +30,6 @@ pub enum DeviceType {
 }
 
 impl DeviceType {
-    pub const ALL: [DeviceType; 5] = [DeviceType::Mobile, DeviceType::Desktop, DeviceType::Web, DeviceType::Headless, DeviceType::Server];
     pub fn as_str(self) -> &'static str {
         match self {
             DeviceType::Mobile => "mobile",
@@ -93,9 +92,6 @@ impl Device {
             download: info.download.unwrap_or(false),
         }
     }
-    pub fn address(&self) -> String {
-        format!("{}:{}", self.ip, self.port)
-    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -124,8 +120,6 @@ pub struct Config {
     pub save_history: bool,
     pub timeout_ms: u64,
     pub receive: bool,
-    /// Test instance (SENDCTRL_TEST=1).
-    pub test: bool,
     /// Listen and discover on 127.0.0.1 only (test instances, unless they run in a private
     /// network namespace).
     pub loopback_only: bool,
@@ -213,7 +207,7 @@ pub enum Event {
     Message { sender: Device, text: String },
     Transfer(Transfer),
     /// A receiver asks for a PIN (`wrong`: the last one was wrong). Answer None to give up.
-    PinNeeded { transfer: String, peer: String, wrong: bool, reply: oneshot::Sender<Option<String>> },
+    PinNeeded { peer: String, wrong: bool, reply: oneshot::Sender<Option<String>> },
     Server { running: bool, error: Option<String> },
     Multicast { ok: bool },
     Scanning(bool),

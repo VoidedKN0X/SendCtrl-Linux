@@ -55,6 +55,7 @@ pub fn fingerprint(cert_der: &[u8]) -> String {
     hex::encode_upper(sha2::Sha256::digest(cert_der))
 }
 
+#[allow(deprecated)]
 pub fn provider() -> Arc<CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }
