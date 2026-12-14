@@ -88,6 +88,7 @@ async fn main(e: Arc<net::Engine>, rx: async_channel::Receiver<Event>, mode: &st
                 }
             }
             let id = e.send(dev, items);
+            cancel_later(&e, id.clone());
             while let Ok(ev) = rx.recv().await {
                 match ev {
                     Event::Transfer(t) if t.id == id => {
@@ -107,10 +108,15 @@ async fn main(e: Arc<net::Engine>, rx: async_channel::Receiver<Event>, mode: &st
             1
         }
         _ => {
+            let mut started = std::collections::HashSet::new();
             while let Ok(ev) = rx.recv().await {
                 match ev {
                     Event::Devices(d) => println!("DEVICES {}", d.iter().map(|d| format!("{}@{}:{}", d.alias, d.ip, d.port)).collect::<Vec<_>>().join(", ")),
                     Event::Message { sender, text } => println!("MESSAGE from {}: {text}", sender.alias),
+                    Event::Transfer(t) if t.state == TransferState::Running && !started.contains(&t.id) => {
+                        started.insert(t.id.clone());
+                        cancel_later(&e, t.id.clone());
+                    }
                     Event::Transfer(t) if t.state.ended() || t.state == TransferState::Waiting => println!("{}", describe(&t)),
                     Event::Request(r) => println!("REQUEST {} {}", r.sender.alias, r.files.len()),
                     Event::Server { running, error } => println!("SERVER running={running} {}", error.unwrap_or_default()),
@@ -121,4 +127,15 @@ async fn main(e: Arc<net::Engine>, rx: async_channel::Receiver<Event>, mode: &st
             0
         }
     }
+}
+
+/// SENDCTRL_TEST_CANCEL_MS: cancel the transfer after that many milliseconds (to test cancelling).
+fn cancel_later(e: &Arc<net::Engine>, id: String) {
+    let Some(ms) = std::env::var("SENDCTRL_TEST_CANCEL_MS").ok().and_then(|v| v.parse::<u64>().ok()) else { return };
+    let e = e.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(ms)).await;
+        println!("CANCELLING {id}");
+        e.cancel(&id);
+    });
 }

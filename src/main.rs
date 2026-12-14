@@ -127,6 +127,21 @@ fn activate(_app: &adw::Application) {
         let w = w.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(300), move || ui::open_target(&w, &p));
     }
+    // Test instances: SENDCTRL_TEST_SEND="HOST:PORT|FILE|FILE…" picks the files and sends them, as
+    // tapping the device would.
+    if let Some(spec) = std::env::var("SENDCTRL_TEST_SEND").ok().filter(|_| test_mode()) {
+        let mut parts = spec.split('|');
+        let (host, port) = parts.next().and_then(|a| a.rsplit_once(':')).map(|(h, p)| (h.to_string(), p.parse().unwrap_or(53317))).unwrap_or_default();
+        let items = net::send::items_from_paths(&parts.map(std::path::PathBuf::from).collect::<Vec<_>>());
+        w.add_items(items);
+        let w = w.clone();
+        rt::spawn_local(async move {
+            match rt::run(w.engine().probe(host, port)).await {
+                Ok(d) => w.send_to(vec![d]),
+                Err(e) => eprintln!("SENDCTRL-TEST probe failed: {e:#}"),
+            }
+        });
+    }
 }
 
 fn main() -> glib::ExitCode {

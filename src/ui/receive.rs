@@ -119,7 +119,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
             list.remove_all();
             let items = history::list();
             if items.is_empty() {
-                let r = widgets::row(Some("folder-download-symbolic"), t("Nothing received yet"), Some(&f("Files are saved in {folder}", &[("folder", &prefs::load().destination)])));
+                let r = widgets::row(Some("folder-download-symbolic"), t("Nothing received yet"), Some(&f("Files are saved in {folder}", &[("folder", &w.engine().config().destination.display())])));
                 list.append(&r);
                 return;
             }

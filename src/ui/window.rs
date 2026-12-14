@@ -300,6 +300,9 @@ impl Window {
 
     fn incoming(&self, r: net::Request) {
         let id = r.session.clone();
+        if crate::test_mode() {
+            eprintln!("SENDCTRL-TEST request {id}");
+        }
         let total: u64 = r.files.iter().map(|f| f.size).sum();
         if self.visible() && !self.locked() {
             request::page(self, &r);
