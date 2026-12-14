@@ -99,7 +99,18 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let bar = tab_bar(&stack, &[("receive", t("Receive"), "folder-download-symbolic"), ("send", t("Send"), "document-send-symbolic"), ("settings", t("Settings"), "emblem-system-symbolic")]);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
-    overlay.add_overlay(&bar);
+    // It floats over the page with the page blurred behind it (blurbar.rs), as the Ctrl apps' Android tab
+    // bar does (Island.kt's islandBar blurs 44 dp under its 42% bar tone). GSK at 44 drops the settings
+    // list to ~54 fps on the FP6 and 30 to ~80; 20 keeps ~86 fps (p95 16.7 ms, no blur ~114).
+    crate::ui::blurbar::set_radius(20.0);
+    let bar_blur = crate::ui::blurbar::BlurBar::new(&bar, &stack, 999.0, false);
+    bar_blur.set_halign(gtk::Align::Center);
+    bar_blur.set_valign(gtk::Align::End);
+    overlay.add_overlay(&bar_blur);
+    // SENDCTRL_TEST_FRAMES=12: after 12 s, scrolls the visible list for 4 s and prints the frame times.
+    if crate::test_mode() {
+        crate::ui::frametest::schedule(&stack, "SENDCTRL_TEST_FRAMES");
+    }
     STACK.with(|s| s.replace(Some(stack.clone())));
     // For checking screens on a device: SENDCTRL_TAB=receive|send|settings.
     if let Ok(t) = std::env::var("SENDCTRL_TAB") {
