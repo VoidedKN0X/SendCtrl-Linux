@@ -108,6 +108,7 @@ pub fn ask_pin(win: &Window, peer: &str, wrong: bool, reply: oneshot::Sender<Opt
     d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     d.set_default_response(Some("ok"));
     let reply = Rc::new(RefCell::new(Some(reply)));
+    let e2 = entry.clone();
     d.connect_response(None, move |_, r| {
         let pin = entry.text().to_string();
         if let Some(tx) = reply.borrow_mut().take() {
@@ -118,6 +119,9 @@ pub fn ask_pin(win: &Window, peer: &str, wrong: bool, reply: oneshot::Sender<Opt
         win.present();
     }
     d.present(Some(win.widget()));
+    gtk::glib::idle_add_local_once(move || {
+        e2.grab_focus();
+    });
 }
 
 /// Adds a device by address (IP, or IP:port).
@@ -288,7 +292,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
                 return;
             }
             let total: u64 = items.iter().map(|i| i.size).sum();
-            let head = widgets::row(Some("view-list-symbolic"), &f("{n} items", &[("n", &items.len())]), Some(&widgets::bytes(total)));
+            let head = widgets::row(Some("view-list-symbolic"), &if items.len() == 1 { t("1 item").to_string() } else { f("{n} items", &[("n", &items.len())]) }, Some(&widgets::bytes(total)));
             let edit = gtk::Button::builder().label(t("Edit")).css_classes(["flat"]).valign(gtk::Align::Center).build();
             let clear = gtk::Button::builder().icon_name("edit-clear-all-symbolic").tooltip_text(t("Clear")).css_classes(["flat", "circular"]).valign(gtk::Align::Center).build();
             {
@@ -332,7 +336,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
             let n = w.i().picked.borrow().iter().filter(|fp| list.iter().any(|d| &d.fingerprint == *fp)).count();
             send_many.set_visible(multiple);
             send_many.set_sensitive(n > 0 && !w.i().selection.borrow().is_empty());
-            send_many.set_label(&f("Send to {n} devices", &[("n", &n)]));
+            send_many.set_label(&if n == 1 { t("Send to 1 device").to_string() } else { f("Send to {n} devices", &[("n", &n)]) });
         }
     };
     fill_selection();

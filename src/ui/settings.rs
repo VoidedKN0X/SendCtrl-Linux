@@ -27,6 +27,7 @@ pub fn set_receive_pin(win: &Window, done: impl Fn(bool) + 'static) {
     d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     d.set_default_response(Some("ok"));
     let w = win.clone();
+    let e2 = entry.clone();
     d.connect_response(None, move |_, r| {
         let pin = entry.text().trim().to_string();
         if r != "ok" || pin.is_empty() {
@@ -49,6 +50,9 @@ pub fn set_receive_pin(win: &Window, done: impl Fn(bool) + 'static) {
         }
     });
     d.present(Some(win.widget()));
+    gtk::glib::idle_add_local_once(move || {
+        e2.grab_focus();
+    });
 }
 
 fn receive_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {

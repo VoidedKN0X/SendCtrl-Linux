@@ -18,7 +18,7 @@ use crate::net::{self, Device, DeviceType, FileDto, FileState, TFile, Transfer, 
 use window::Window;
 
 /// Opens a screen by name: from a notification, after unlocking, or for testing
-/// (SENDCTRL_PAGE=history|favorites|selection|lock|pin|text|address|request|message|transfer).
+/// (SENDCTRL_PAGE=history|favorites|selection|lock|pin|text|address|request|message|transfer|sending|webshare).
 pub fn open_target(win: &Window, target: &str) {
     match target {
         "history" => win.push(&history::page(win)),
@@ -30,6 +30,10 @@ pub fn open_target(win: &Window, target: &str) {
         "pin" => lock::pin_request(win, lock::Request::Enable, || {}),
         "receive-pin" => settings::set_receive_pin(win, |_| {}),
         "request" | "message" | "transfer" | "sending" if crate::test_mode() => demo(win, target),
+        "webshare" if crate::test_mode() => {
+            let w = win.clone();
+            gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(1200), move || webshare::start(&w));
+        }
         t if t.starts_with("request:") => {
             let id = &t["request:".len()..];
             let r = win.i().pending_requests.borrow().iter().find(|r| r.session == id).cloned();

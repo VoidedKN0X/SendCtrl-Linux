@@ -61,7 +61,7 @@ pub fn page(win: &Window, r: &net::Request) {
     let (sw, col) = widgets::page_column();
     col.set_margin_bottom(24);
     let total: u64 = r.files.iter().map(|f| f.size).sum();
-    let line = f("wants to send you {n} files ({size})", &[("n", &r.files.len()), ("size", &widgets::bytes(total))]);
+    let line = if r.files.len() == 1 { f("wants to send you a file ({size})", &[("size", &widgets::bytes(total))]) } else { f("wants to send you {n} files ({size})", &[("n", &r.files.len()), ("size", &widgets::bytes(total))]) };
     col.append(&header(&r.sender, &line));
     if !r.verified {
         let warn = gtk::Label::builder().label(t("Not verified: this device didn't prove who it is")).css_classes(["ctrl-chip", "warn"]).halign(gtk::Align::Center).margin_top(10).build();

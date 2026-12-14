@@ -277,6 +277,7 @@ impl Window {
             if !self.0.win.is_active() || !self.visible() {
                 let done = tr.files.iter().filter(|f| f.state == net::FileState::Done).count();
                 let title = match tr.state {
+                    TransferState::Finished if done == 1 => f("Received a file from {name}", &[("name", &tr.peer.alias)]),
                     TransferState::Finished => f("Received {n} files from {name}", &[("n", &done), ("name", &tr.peer.alias)]),
                     TransferState::CancelledByPeer => f("{name} cancelled the transfer", &[("name", &tr.peer.alias)]),
                     _ => f("Receiving from {name} failed", &[("name", &tr.peer.alias)]),
@@ -315,7 +316,7 @@ impl Window {
         } else {
             self.0.pending_requests.borrow_mut().push(r.clone());
         }
-        let n = gio::Notification::new(&f("{name} wants to send you {n} files", &[("name", &r.sender.alias), ("n", &r.files.len())]));
+        let n = gio::Notification::new(&if r.files.len() == 1 { f("{name} wants to send you a file", &[("name", &r.sender.alias)]) } else { f("{name} wants to send you {n} files", &[("name", &r.sender.alias), ("n", &r.files.len())]) });
         let names: Vec<String> = r.files.iter().take(3).map(|f| f.file_name.clone()).collect();
         n.set_body(Some(&format!("{} · {}", names.join(", "), crate::ui::widgets::bytes(total))));
         n.set_priority(gio::NotificationPriority::High);
