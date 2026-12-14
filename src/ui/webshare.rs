@@ -49,7 +49,7 @@ fn page(win: &Window) -> adw::NavigationPage {
     }
     col.append(&list);
     let n = win.i().selection.borrow().len();
-    col.append(&gtk::Label::builder().label(f("{n} items shared · plain HTTP, as browsers don't accept this phone's certificate", &[("n", &n)])).wrap(true).css_classes(["ctrl-meta"]).margin_top(10).margin_start(16).xalign(0.0).build());
+    col.append(&gtk::Label::builder().label(if n == 1 { t("1 item shared · plain HTTP, as browsers don't accept this phone's certificate").to_string() } else { f("{n} items shared · plain HTTP, as browsers don't accept this phone's certificate", &[("n", &n)]) }).wrap(true).css_classes(["ctrl-meta"]).margin_top(10).margin_start(16).xalign(0.0).build());
     col.append(&widgets::section(t("Browsers"), &[]));
     let clients = widgets::list();
     col.append(&clients);

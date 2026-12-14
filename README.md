@@ -85,7 +85,9 @@ PHONE=user@phone scripts/install-phone.sh
 
 ### Testing
 
-`SENDCTRL_TEST=1` starts a separate test instance: its own app ID (`com.vknxworks.SendCtrl.Test`), keyring items, settings folder, name (`SENDCTRL_TEST_ALIAS`), port (`SENDCTRL_TEST_PORT`, default 53391) and multicast port (`SENDCTRL_TEST_MCAST_PORT`, default 53390), listening on 127.0.0.1 only (unless `SENDCTRL_TEST_NETNS=1` says it runs in a private network namespace). `SENDCTRL_TAB=receive|send|settings` and `SENDCTRL_PAGE=history|favorites|selection|text|address|lock|pin|receive-pin|request|message|transfer|sending` open screens directly. `sendctrl --headless receive|send|discover|scan|forget-keys` runs the engine without a window, for protocol tests against other LocalSend implementations.
+`SENDCTRL_TEST=1` starts a separate test instance: its own app ID (`com.vknxworks.SendCtrl.Test`), keyring items, settings folder, name (`SENDCTRL_TEST_ALIAS`), port (`SENDCTRL_TEST_PORT`, default 53391) and multicast port (`SENDCTRL_TEST_MCAST_PORT`, default 53390), listening on 127.0.0.1 only (unless `SENDCTRL_TEST_NETNS=1` says it runs in a private network namespace). `SENDCTRL_TAB=receive|send|settings` and `SENDCTRL_PAGE=history|favorites|selection|text|address|lock|pin|receive-pin|request|message|transfer|sending|webshare` open screens directly (the last ones with made-up data); `SENDCTRL_TEST_SEND="HOST:PORT|FILE…"` sends as if you tapped a device. `sendctrl --headless receive|send|discover|scan|share|forget-keys` runs the engine without a window, for protocol tests.
+
+`scripts/interop-test.py` checks SendCtrl against the official LocalSend implementation (its `localsend-cli`, built from github.com/localsend/localsend) in a private network namespace: discovery both ways, files, folders, text messages, PIN, plain HTTP, SHA-256 checksums, decline and cancel on either side (13 checks).
 
 ## Not possible on Phosh
 
