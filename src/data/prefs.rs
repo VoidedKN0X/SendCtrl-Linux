@@ -1,0 +1,265 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The settings: a JSON file in ~/.config/sendctrl (or sendctrl-test for test instances).
+
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+use crate::net::{self, DeviceType, QuickSave};
+
+/// A device you starred: requests from it can be accepted by themselves (Quick save: favourites).
+#[derive(Clone, Serialize, Deserialize, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct Favorite {
+    pub fingerprint: String,
+    pub alias: String,
+    pub ip: String,
+    pub port: u16,
+    pub https: bool,
+    pub kind: String,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Prefs {
+    // Appearance
+    /// "system", "light", "dark" or "black".
+    pub theme: String,
+    /// The phone's accent colour instead of SendCtrl's lime.
+    pub system_accent: bool,
+    pub reduce_transparency: bool,
+    // This device
+    pub alias: String,
+    pub device_model: String,
+    /// mobile, desktop, web, headless or server.
+    pub device_type: String,
+    pub port: u16,
+    /// HTTPS with this device's certificate (on in every official app).
+    pub https: bool,
+    pub multicast_group: String,
+    pub discovery_timeout_ms: u64,
+    // Receive
+    /// The server is on: others can find you and send to you.
+    pub receive: bool,
+    /// "off", "favorites" or "on".
+    pub quick_save: String,
+    pub require_pin: bool,
+    /// The receive PIN, encrypted with the keyring's data key.
+    pub pin_sealed: String,
+    pub destination: String,
+    pub save_history: bool,
+    pub verify_checksums: bool,
+    /// Close the progress screen by itself when everything arrived.
+    pub auto_finish: bool,
+    // Send
+    pub create_checksums: bool,
+    /// "single" (tap a device to send) or "multiple" (pick several, then send).
+    pub send_mode: String,
+    pub favorites: Vec<Favorite>,
+    // Background
+    /// Keep receiving with the window closed, and start at login.
+    pub background: bool,
+    /// List SendCtrl in other apps' "Open with" and share menus.
+    pub open_with: bool,
+    // Privacy
+    pub app_lock_timeout: u32,
+    /// The fingerprint sent in plain HTTP mode.
+    pub http_token: String,
+}
+
+fn random_alias() -> String {
+    use rand::seq::SliceRandom;
+    let (adj, fruit): (&[&str], &[&str]) = match crate::i18n::language() {
+        "nl" => (&["Blije", "Snelle", "Slimme", "Rustige", "Stoere", "Zonnige", "Vrolijke", "Dappere"], &["Appel", "Peer", "Kiwi", "Mango", "Banaan", "Druif", "Pruim", "Citroen"]),
+        "fr" => (&["Pomme", "Poire", "Mangue", "Banane", "Prune", "Cerise", "Figue", "Pêche"], &["Rapide", "Joyeuse", "Calme", "Brillante", "Douce", "Sage", "Vive", "Fière"]),
+        "de" => (&["Flinke", "Kluge", "Ruhige", "Mutige", "Sonnige", "Fröhliche", "Schnelle", "Wache"], &["Birne", "Kiwi", "Mango", "Banane", "Traube", "Pflaume", "Zitrone", "Feige"]),
+        _ => (&["Nice", "Swift", "Smart", "Calm", "Brave", "Sunny", "Happy", "Bold"], &["Apple", "Pear", "Kiwi", "Mango", "Banana", "Grape", "Plum", "Lemon"]),
+    };
+    let mut r = rand::thread_rng();
+    format!("{} {}", adj.choose(&mut r).unwrap(), fruit.choose(&mut r).unwrap())
+}
+
+/// The phone's model from the device tree ("Fairphone 6"), else "Linux".
+pub fn system_model() -> String {
+    std::fs::read_to_string("/sys/firmware/devicetree/base/model")
+        .ok()
+        .map(|s| s.trim_matches(char::from(0)).trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "Linux".into())
+}
+
+/// "mobile" on phones and tablets, "desktop" otherwise.
+pub fn system_type() -> String {
+    let chassis = std::fs::read_to_string("/sys/firmware/devicetree/base/chassis-type").unwrap_or_default();
+    let chassis = chassis.trim_matches(char::from(0)).trim();
+    if matches!(chassis, "handset" | "tablet") || (chassis.is_empty() && std::path::Path::new("/sys/firmware/devicetree/base").exists()) {
+        "mobile".into()
+    } else {
+        "desktop".into()
+    }
+}
+
+pub fn default_destination() -> PathBuf {
+    gtk::glib::user_special_dir(gtk::glib::UserDirectory::Downloads).unwrap_or_else(|| gtk::glib::home_dir().join("Downloads")).join("SendCtrl")
+}
+
+impl Default for Prefs {
+    fn default() -> Self {
+        Self {
+            theme: "system".into(),
+            system_accent: false,
+            reduce_transparency: false,
+            alias: random_alias(),
+            device_model: system_model(),
+            device_type: system_type(),
+            port: 53317,
+            https: true,
+            multicast_group: "224.0.0.167".into(),
+            discovery_timeout_ms: 500,
+            receive: true,
+            quick_save: "off".into(),
+            require_pin: false,
+            pin_sealed: String::new(),
+            destination: default_destination().display().to_string(),
+            save_history: true,
+            verify_checksums: true,
+            auto_finish: false,
+            create_checksums: false,
+            send_mode: "single".into(),
+            favorites: vec![],
+            background: false,
+            open_with: true,
+            app_lock_timeout: 0,
+            http_token: uuid::Uuid::new_v4().to_string(),
+        }
+    }
+}
+
+pub fn dir() -> PathBuf {
+    gtk::glib::user_config_dir().join(if crate::test_mode() { "sendctrl-test" } else { "sendctrl" })
+}
+
+pub fn data_dir() -> PathBuf {
+    gtk::glib::user_data_dir().join(if crate::test_mode() { "sendctrl-test" } else { "sendctrl" })
+}
+
+fn path() -> PathBuf {
+    dir().join("settings.json")
+}
+
+pub fn load() -> Prefs {
+    let p: Option<Prefs> = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok());
+    match p {
+        Some(p) => p,
+        None => {
+            // Keep the first random alias and token.
+            let p = Prefs::default();
+            save_file(&p);
+            p
+        }
+    }
+}
+
+fn save_file(p: &Prefs) {
+    let path = path();
+    if let Some(d) = path.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    if let Ok(j) = serde_json::to_vec_pretty(p) {
+        let tmp = path.with_extension("json.tmp");
+        if std::fs::write(&tmp, j).is_ok() {
+            let _ = std::fs::rename(&tmp, &path);
+        }
+    }
+}
+
+/// Saves, updates the running engine, autostart and the "Open with" entry.
+pub fn save(p: &Prefs) {
+    save_file(p);
+    if let Some(e) = net::engine() {
+        e.set_config(engine_config(p));
+    }
+    if !crate::test_mode() {
+        set_autostart(p.background);
+        crate::data::integration::set_open_with(p.open_with);
+    }
+}
+
+pub fn update(f: impl FnOnce(&mut Prefs)) -> Prefs {
+    let mut p = load();
+    f(&mut p);
+    save(&p);
+    p
+}
+
+fn env_u16(name: &str) -> Option<u16> {
+    std::env::var(name).ok().and_then(|v| v.parse().ok())
+}
+
+/// What the engine needs. Test instances (SENDCTRL_TEST=1) take their port, alias and multicast
+/// port from SENDCTRL_TEST_PORT / _ALIAS / _MCAST_PORT and stay on 127.0.0.1, unless
+/// SENDCTRL_TEST_NETNS=1 says they run in a private network namespace.
+pub fn engine_config(p: &Prefs) -> net::Config {
+    let test = crate::test_mode();
+    let pin = if p.require_pin { Some(crate::data::keys::decrypt_secret(&p.pin_sealed)).filter(|s| !s.is_empty()) } else { None };
+    let mut c = net::Config {
+        alias: if p.alias.trim().is_empty() { "SendCtrl".into() } else { p.alias.trim().to_string() },
+        model: Some(p.device_model.trim().to_string()).filter(|s| !s.is_empty()),
+        kind: DeviceType::parse(Some(&p.device_type)),
+        port: p.port,
+        https: p.https,
+        group: p.multicast_group.parse().unwrap_or([224, 0, 0, 167].into()),
+        mcast_port: 53317,
+        pin,
+        destination: PathBuf::from(&p.destination),
+        quick_save: match p.quick_save.as_str() {
+            "on" => QuickSave::On,
+            "favorites" => QuickSave::Favorites,
+            _ => QuickSave::Off,
+        },
+        favorites: p.favorites.iter().map(|f| f.fingerprint.clone()).collect(),
+        verify_checksums: p.verify_checksums,
+        create_checksums: p.create_checksums,
+        save_history: p.save_history,
+        timeout_ms: p.discovery_timeout_ms,
+        receive: p.receive,
+        test,
+        loopback_only: false,
+        test_peer_port: None,
+    };
+    // Without the PIN (keyring locked or gone), refuse rather than receive without it.
+    if p.require_pin && c.pin.is_none() {
+        c.pin = Some(uuid::Uuid::new_v4().to_string());
+    }
+    if test {
+        c.port = env_u16("SENDCTRL_TEST_PORT").unwrap_or(53391);
+        c.mcast_port = env_u16("SENDCTRL_TEST_MCAST_PORT").unwrap_or(53390);
+        c.test_peer_port = env_u16("SENDCTRL_TEST_PEER_PORT");
+        c.loopback_only = std::env::var_os("SENDCTRL_TEST_NETNS").is_none();
+        if let Ok(a) = std::env::var("SENDCTRL_TEST_ALIAS") {
+            c.alias = a;
+        }
+        if let Ok(pin) = std::env::var("SENDCTRL_TEST_RECEIVE_PIN") {
+            c.pin = Some(pin);
+        }
+        if let Ok(d) = std::env::var("SENDCTRL_TEST_DEST") {
+            c.destination = PathBuf::from(d);
+        }
+    }
+    c
+}
+
+pub fn set_autostart(on: bool) {
+    let dir = gtk::glib::user_config_dir().join("autostart");
+    let file = dir.join("com.vknxworks.SendCtrl.Background.desktop");
+    if !on {
+        let _ = std::fs::remove_file(file);
+        return;
+    }
+    let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "sendctrl".into());
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = std::fs::write(
+        file,
+        format!("[Desktop Entry]\nType=Application\nName=SendCtrl (receive)\nComment=Receives files and messages from nearby devices\nExec={exe} --background\nIcon=com.vknxworks.SendCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"),
+    );
+}
