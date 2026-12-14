@@ -27,7 +27,7 @@ pub fn set_open_with(on: bool) {
         return;
     }
     if on {
-        let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "sendctrl".into());
+        let exe = crate::exe_path();
         let text = entry(&exe);
         if std::fs::read_to_string(&f).ok().as_deref() == Some(text.as_str()) {
             return;

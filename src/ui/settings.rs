@@ -263,7 +263,7 @@ pub fn set_hold(app: &adw::Application, on: bool) {
 fn background_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
     let g = group(Some(t("Background")), None);
     let w = win.clone();
-    g.add(&switch_row(t("Receive in the background"), Some(t("Keep receiving with the window closed, and start at login. Requests show as notifications with Accept and Decline")), Some("folder-download-symbolic"), p.background, move |on| {
+    g.add(&switch_row(t("Run in the background"), Some(t("Keep receiving with the window closed, and start at login. Requests show as notifications with Accept and Decline. When off, SendCtrl only receives while it's open")), Some("folder-download-symbolic"), p.background, move |on| {
         prefs::update(|p| p.background = on);
         set_hold(w.app(), on);
     }));

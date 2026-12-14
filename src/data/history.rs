@@ -97,11 +97,10 @@ pub fn remove(id: &str, delete_file: bool) {
     let mut v = read();
     if let Some(i) = v.iter().position(|e| e.id == id) {
         let e = v.remove(i);
-        if delete_file {
-            if let Some(p) = e.path() {
+        if delete_file
+            && let Some(p) = e.path() {
                 let _ = std::fs::remove_file(p);
             }
-        }
         write(&v);
     }
 }

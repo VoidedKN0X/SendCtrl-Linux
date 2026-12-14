@@ -68,11 +68,10 @@ impl Engine {
     /// Lets the browser `session` download (or not).
     pub fn decide_web(&self, session: &str, accept: bool) {
         let mut g = self.web.lock().unwrap();
-        if let Some(w) = g.as_mut() {
-            if let Some(tx) = w.pending.remove(session) {
+        if let Some(w) = g.as_mut()
+            && let Some(tx) = w.pending.remove(session) {
                 let _ = tx.send(accept);
             }
-        }
     }
 
     /// Browsers that were accepted.

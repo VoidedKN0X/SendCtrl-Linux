@@ -187,11 +187,10 @@ async fn register(e: Arc<Engine>, req: Request<Incoming>, peer: IpAddr, tls: boo
         Ok(i) => i,
         Err(r) => return r,
     };
-    if let Ok((fp, verified)) = sender_fingerprint(&info.fingerprint, tls, &cert_fp) {
-        if verified && !fp.is_empty() {
+    if let Ok((fp, verified)) = sender_fingerprint(&info.fingerprint, tls, &cert_fp)
+        && verified && !fp.is_empty() {
             e.add_device(Device::from_info(&info, peer.to_string(), fp));
         }
-    }
     json(&info_body(&e))
 }
 
@@ -480,22 +479,20 @@ async fn save(e: &Arc<Engine>, sid: &str, file_id: &str, mut body: Incoming, tar
         let _ = tokio::fs::remove_file(&part).await;
         return Err(c);
     }
-    if let (Some(h), Some(expected)) = (hasher, dto.sha256.as_ref()) {
-        if !hex::encode(h.finalize()).eq_ignore_ascii_case(expected.trim()) {
+    if let (Some(h), Some(expected)) = (hasher, dto.sha256.as_ref())
+        && !hex::encode(h.finalize()).eq_ignore_ascii_case(expected.trim()) {
             let _ = tokio::fs::remove_file(&part).await;
             return Err(StatusCode::UNPROCESSABLE_ENTITY);
         }
-    }
     let final_path = unique(target);
     if tokio::fs::rename(&part, &final_path).await.is_err() {
         let _ = tokio::fs::remove_file(&part).await;
         return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
-    if let Some(t) = dto.metadata.as_ref().and_then(|m| m.modified.as_deref()).and_then(file_time) {
-        if let Ok(f) = std::fs::File::options().write(true).open(&final_path) {
+    if let Some(t) = dto.metadata.as_ref().and_then(|m| m.modified.as_deref()).and_then(file_time)
+        && let Ok(f) = std::fs::File::options().write(true).open(&final_path) {
             let _ = f.set_modified(t);
         }
-    }
     Ok(final_path)
 }
 

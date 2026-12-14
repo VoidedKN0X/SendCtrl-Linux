@@ -113,7 +113,7 @@ async fn main(e: Arc<net::Engine>, rx: async_channel::Receiver<Event>, mode: &st
                     }
                     Event::PinNeeded { reply, wrong, .. } => {
                         println!("PIN NEEDED wrong={wrong}");
-                        let pin = if wrong { None } else { std::env::var("SENDCTRL_TEST_PIN").ok() };
+                        let pin = if wrong { None } else { crate::hook!("SENDCTRL_TEST_PIN").ok() };
                         let _ = reply.send(pin);
                     }
                     _ => {}
@@ -145,7 +145,7 @@ async fn main(e: Arc<net::Engine>, rx: async_channel::Receiver<Event>, mode: &st
 
 /// SENDCTRL_TEST_CANCEL_MS: cancel the transfer after that many milliseconds (to test cancelling).
 fn cancel_later(e: &Arc<net::Engine>, id: String) {
-    let Some(ms) = std::env::var("SENDCTRL_TEST_CANCEL_MS").ok().and_then(|v| v.parse::<u64>().ok()) else { return };
+    let Some(ms) = crate::hook!("SENDCTRL_TEST_CANCEL_MS").ok().and_then(|v| v.parse::<u64>().ok()) else { return };
     let e = e.clone();
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_millis(ms)).await;

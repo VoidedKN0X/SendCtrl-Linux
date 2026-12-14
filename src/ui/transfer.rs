@@ -165,8 +165,8 @@ pub fn page(win: &Window, id: &str) -> adw::NavigationPage {
             let Some(page) = weak.upgrade() else { return false };
             if *c == Changed::Transfer(id.clone()) {
                 ticker();
-                if let Some(tr) = w.transfer(&id) {
-                    if tr.incoming && tr.state == TransferState::Finished && crate::data::prefs::load().auto_finish && !closed.replace(true) {
+                if let Some(tr) = w.transfer(&id)
+                    && tr.incoming && tr.state == TransferState::Finished && crate::data::prefs::load().auto_finish && !closed.replace(true) {
                         let (w, page) = (w.clone(), page.clone());
                         gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(1200), move || {
                             if w.nav().visible_page().as_ref() == Some(&page) {
@@ -174,7 +174,6 @@ pub fn page(win: &Window, id: &str) -> adw::NavigationPage {
                             }
                         });
                     }
-                }
             }
             true
         });

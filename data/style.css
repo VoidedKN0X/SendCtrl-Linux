@@ -116,3 +116,7 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .ctrl-big-number { font-weight: 700; font-size: 56px; letter-spacing: -2px; }
 .heart:checked { color: var(--error-color); background: transparent; }
 .heart { color: var(--ctrl-muted); }
+
+/* What scrolls under the floating bar is blurred on the page background (Haze's backgroundColor),
+   so a see-through page never shows through sharp (blurbar.rs). */
+.ctrl-blur-source { background-color: var(--window-bg-color); }

@@ -132,7 +132,7 @@ impl Default for Prefs {
             favorites: vec![],
             web_auto_accept: false,
             background: false,
-            open_with: true,
+            open_with: false,
             lock_timeout: "IMMEDIATELY".into(),
             http_token: uuid::Uuid::new_v4().to_string(),
         }
@@ -210,8 +210,15 @@ pub fn update(f: impl FnOnce(&mut Prefs)) -> Prefs {
     p
 }
 
+/// A test instance's port from the environment (only in builds with the `testhooks` feature).
 fn env_u16(name: &str) -> Option<u16> {
-    std::env::var(name).ok().and_then(|v| v.parse().ok())
+    #[cfg(any(test, feature = "testhooks"))]
+    return std::env::var(name).ok().and_then(|v| v.parse().ok());
+    #[cfg(not(any(test, feature = "testhooks")))]
+    {
+        let _ = name;
+        None
+    }
 }
 
 /// What the engine needs. Test instances (SENDCTRL_TEST=1) take their port, alias and multicast
@@ -252,14 +259,14 @@ pub fn engine_config(p: &Prefs) -> net::Config {
         c.port = env_u16("SENDCTRL_TEST_PORT").unwrap_or(53391);
         c.mcast_port = env_u16("SENDCTRL_TEST_MCAST_PORT").unwrap_or(53390);
         c.test_peer_port = env_u16("SENDCTRL_TEST_PEER_PORT");
-        c.loopback_only = std::env::var_os("SENDCTRL_TEST_NETNS").is_none();
-        if let Ok(a) = std::env::var("SENDCTRL_TEST_ALIAS") {
+        c.loopback_only = crate::hook!("SENDCTRL_TEST_NETNS").ok().is_none();
+        if let Ok(a) = crate::hook!("SENDCTRL_TEST_ALIAS") {
             c.alias = a;
         }
-        if let Ok(pin) = std::env::var("SENDCTRL_TEST_RECEIVE_PIN") {
+        if let Ok(pin) = crate::hook!("SENDCTRL_TEST_RECEIVE_PIN") {
             c.pin = Some(pin);
         }
-        if let Ok(d) = std::env::var("SENDCTRL_TEST_DEST") {
+        if let Ok(d) = crate::hook!("SENDCTRL_TEST_DEST") {
             c.destination = PathBuf::from(d);
         }
     }
@@ -273,7 +280,7 @@ pub fn set_autostart(on: bool) {
         let _ = std::fs::remove_file(file);
         return;
     }
-    let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "sendctrl".into());
+    let exe = crate::exe_path();
     let _ = std::fs::create_dir_all(&dir);
     let _ = std::fs::write(
         file,

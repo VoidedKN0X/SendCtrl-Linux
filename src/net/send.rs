@@ -98,11 +98,10 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<Item>, depth: u32) {
         let name = format!("{prefix}/{}", ent.file_name().to_string_lossy());
         if ft.is_dir() {
             walk(&ent.path(), &name, out, depth + 1);
-        } else if ft.is_file() {
-            if let Some(i) = Item::file(&ent.path(), name) {
+        } else if ft.is_file()
+            && let Some(i) = Item::file(&ent.path(), name) {
                 out.push(i);
             }
-        }
     }
 }
 

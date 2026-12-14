@@ -72,6 +72,7 @@ pub struct Device {
     pub ip: String,
     pub port: u16,
     pub https: bool,
+    #[cfg_attr(not(feature = "testhooks"), allow(dead_code))]
     pub download: bool,
 }
 

@@ -143,12 +143,11 @@ pub fn by_address(win: &Window) {
         }
         let mut host = entry.text().trim().to_string();
         let mut p: u16 = port.text().trim().parse().unwrap_or(53317);
-        if let Some((h, pp)) = host.rsplit_once(':').filter(|(h, _)| !h.contains(':')) {
-            if let Ok(n) = pp.parse() {
+        if let Some((h, pp)) = host.rsplit_once(':').filter(|(h, _)| !h.contains(':'))
+            && let Ok(n) = pp.parse() {
                 p = n;
                 host = h.to_string();
             }
-        }
         if host.is_empty() {
             return;
         }

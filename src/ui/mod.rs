@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pub mod blurbar;
 pub mod favorites;
+#[cfg(feature = "testhooks")]
 pub mod frametest;
 pub mod history;
 pub mod home;
@@ -14,9 +15,6 @@ pub mod webshare;
 pub mod widgets;
 pub mod window;
 
-use std::time::Instant;
-
-use crate::net::{self, Device, DeviceType, FileDto, FileState, TFile, Transfer, TransferState};
 use window::Window;
 
 /// Opens a screen by name: from a notification, after unlocking, or for testing
@@ -31,7 +29,9 @@ pub fn open_target(win: &Window, target: &str) {
         "lock" => lock::lock_screen(win),
         "pin" => lock::pin_request(win, lock::Request::Enable, || {}),
         "receive-pin" => settings::set_receive_pin(win, |_| {}),
+        #[cfg(feature = "testhooks")]
         "request" | "message" | "transfer" | "sending" if crate::test_mode() => demo(win, target),
+        #[cfg(feature = "testhooks")]
         "webshare" if crate::test_mode() => {
             let w = win.clone();
             gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(1200), move || webshare::start(&w));
@@ -49,7 +49,10 @@ pub fn open_target(win: &Window, target: &str) {
 }
 
 /// Test instances only: screens filled with made-up data, to check how they look.
+#[cfg(feature = "testhooks")]
 fn demo(win: &Window, what: &str) {
+    use crate::net::{self, Device, DeviceType, FileDto, FileState, TFile, Transfer, TransferState};
+    use std::time::Instant;
     let dev = Device { fingerprint: "DEMO".into(), alias: "Alex's laptop".into(), version: "2.2".into(), model: Some("Linux".into()), kind: DeviceType::Desktop, ip: "127.0.0.1".into(), port: 53392, https: true, download: false };
     let names = [("Holiday/IMG_0001.jpg", "image/jpeg", 2_400_000u64), ("Holiday/IMG_0002.jpg", "image/jpeg", 2_100_000), ("notes.pdf", "application/pdf", 380_000), ("song.ogg", "audio/ogg", 4_200_000)];
     match what {

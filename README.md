@@ -19,7 +19,7 @@ SendCtrl is not made by or affiliated with the LocalSend project.
 - PIN protection: senders must enter a PIN you choose (3 wrong tries per device, then refused)
 - SHA-256 checksums from the sender are checked (protocol 2.2); file dates are kept
 - Files go to Downloads/SendCtrl by default (your XDG download folder), or any folder you pick
-- Receive in the background (optional): SendCtrl keeps listening with the window closed and starts at login; requests show as notifications with Accept and Decline, received files and messages as notifications too
+- Run in the background (optional): SendCtrl keeps listening with the window closed and starts at login; requests show as notifications with Accept and Decline, received files and messages as notifications too
 
 **Send**
 - Pick files, a whole folder, a text, or what's on the clipboard (text, or files copied in the file manager); edit the selection before sending
@@ -29,7 +29,7 @@ SendCtrl is not made by or affiliated with the LocalSend project.
 - Refresh announces this phone again; Scan asks every address of the network (the HTTP fallback, only when you tap it); add a device by its IP address and port
 - Progress with speed and cancel; asks for the PIN when the receiver wants one
 - Optional SHA-256 checksums for each file
-- From other apps: "Send with SendCtrl" shows in the "Open with" menu of Files (Nautilus), FilesCtrl and other apps, and `sendctrl --send FILE…` opens Send with those files
+- From other apps (once you turn it on in Settings): "Send with SendCtrl" shows in the "Open with" menu of Files (Nautilus), FilesCtrl and other apps, and `sendctrl --send FILE…` opens Send with those files
 
 **Protocol** (as specified at github.com/localsend/protocol, checked against the official implementation)
 - Multicast UDP discovery on 224.0.0.167:53317: announce (a burst of three, as the official apps do), answer announcements with an HTTP register request, and fall back to a multicast answer when that fails
@@ -71,31 +71,17 @@ sudo sh install.sh --close-port          # removes it again
 
 The same rule by hand: `udp dport PORT accept` and `tcp dport PORT accept` in the `input` chain of `table inet filter`.
 
-## Build
-
-Cross-compiled on a PC, never on the phone:
-
-```
-scripts/make-sysroot.sh            # once: Alpine aarch64 sysroot with GTK and libadwaita
-scripts/make-release.sh            # target/release-pkg/SendCtrl-Linux-<version>-aarch64-alpine.tar.gz
-PHONE=user@phone scripts/install-phone.sh
-```
-
-`cargo build` and `cargo test` on the PC for quick checks. Translations: `python3 -I scripts/i18n.py table . <FilesCtrl Android res dir>` builds `data/i18n/{nl,fr,de}.json` from the Ctrl series' shared Android strings and `data/i18n/manual-*.json`. The app icon is drawn by `scripts/make-icon.py`.
-
-### Testing
-
-`SENDCTRL_TEST=1` starts a separate test instance: its own app ID (`com.vknxworks.SendCtrl.Test`), keyring items, settings folder, name (`SENDCTRL_TEST_ALIAS`), port (`SENDCTRL_TEST_PORT`, default 53391) and multicast port (`SENDCTRL_TEST_MCAST_PORT`, default 53390), listening on 127.0.0.1 only (unless `SENDCTRL_TEST_NETNS=1` says it runs in a private network namespace). `SENDCTRL_TAB=receive|send|settings` and `SENDCTRL_PAGE=history|favorites|selection|text|address|lock|pin|receive-pin|request|message|transfer|sending|webshare` open screens directly (the last ones with made-up data); `SENDCTRL_TEST_SEND="HOST:PORT|FILE…"` sends as if you tapped a device. `sendctrl --headless receive|send|discover|scan|share|forget-keys` runs the engine without a window, for protocol tests. `SENDCTRL_TEST_FRAMES=12` scrolls the visible list for 4 s after 12 s and prints the frame times (`CTRL_BLUR=0` turns the blur behind the tab bar off, `CTRL_BLUR_RADIUS=<px>` changes its radius).
-
-`scripts/interop-test.py` checks SendCtrl against the official LocalSend implementation (its `localsend-cli`, built from github.com/localsend/localsend) in a private network namespace: discovery both ways, files, folders, text messages, PIN, plain HTTP, SHA-256 checksums, decline and cancel on either side (13 checks).
-
 ## Not possible on Phosh
 
 - **Share sheet**: Phosh has no system share sheet like Android's. SendCtrl appears in "Open with" menus instead (Files, FilesCtrl and other GTK apps), and `sendctrl --send FILE…` works from scripts.
-- **Receiving while SendCtrl isn't running**: Linux has no Android-style service that the system wakes for an app. Turn on "Receive in the background" to keep SendCtrl running after you close its window; it then also starts at login. When the phone is suspended, it can't receive (the network is off), as with LocalSend on any laptop.
+- **Receiving while SendCtrl isn't running**: Linux has no Android-style service that the system wakes for an app. Turn on "Run in the background" to keep SendCtrl running after you close its window; it then also starts at login. When the phone is suspended, it can't receive (the network is off), as with LocalSend on any laptop.
 - **Notification actions while locked**: Accept and Decline in a notification work, but the phone's lock screen may hide notification buttons; open SendCtrl to answer then.
 - **Colour from wallpaper**: Phosh has no Material You; SendCtrl uses the accent colour from the phone's settings (libadwaita) instead.
 - **Hide in screenshots / recent apps**: not possible on Phosh, so SendCtrl doesn't offer it.
+
+## Development
+
+Building from source and testing: [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Licence
 

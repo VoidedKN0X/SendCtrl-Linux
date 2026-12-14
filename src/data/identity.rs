@@ -24,13 +24,11 @@ fn path() -> std::path::PathBuf {
 /// only lasts until SendCtrl quits (other devices see a new device next time).
 pub fn load_or_create() -> (Identity, bool) {
     let b64 = base64::engine::general_purpose::STANDARD;
-    if let Some(s) = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice::<Stored>(&b).ok()) {
-        if let (Ok(cert), Some(key)) = (b64.decode(&s.cert), keys::get(keys::DATA, false)) {
-            if let Some(k) = keys::unb64(&s.key_sealed).and_then(|d| keys::open(&key, &d)) {
+    if let Some(s) = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice::<Stored>(&b).ok())
+        && let (Ok(cert), Some(key)) = (b64.decode(&s.cert), keys::get(keys::DATA, false))
+            && let Some(k) = keys::unb64(&s.key_sealed).and_then(|d| keys::open(&key, &d)) {
                 return (Identity { cert_der: cert, key_der: k }, true);
             }
-        }
-    }
     let id = Identity::generate().expect("certificate");
     let Some(key) = keys::get(keys::DATA, true) else { return (id, false) };
     let s = Stored { cert: b64.encode(&id.cert_der), key_sealed: keys::b64(&keys::seal(&key, &id.key_der)) };

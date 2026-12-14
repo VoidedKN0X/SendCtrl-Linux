@@ -5,8 +5,22 @@
 //!   sendctrl --send FILE…       open Send with these files (also from "Open with" and share menus)
 //!   sendctrl --background       start at login without a window and receive (background mode)
 
+/// A test or debug hook from the environment (`SENDCTRL_TAB`, …): only in builds with the
+/// `testhooks` feature (and unit tests); release builds don't read (or contain) them.
+#[macro_export]
+macro_rules! hook {
+    ($name:literal) => {{
+        #[cfg(any(test, feature = "testhooks"))]
+        let v = std::env::var($name);
+        #[cfg(not(any(test, feature = "testhooks")))]
+        let v: Result<String, std::env::VarError> = Err(std::env::VarError::NotPresent);
+        v
+    }};
+}
+
 mod app;
 mod data;
+#[cfg(feature = "testhooks")]
 mod headless;
 mod i18n;
 mod net;
@@ -25,8 +39,11 @@ static BACKGROUND: AtomicBool = AtomicBool::new(false);
 /// folder (sendctrl-test), port, multicast port and name (SENDCTRL_TEST_PORT, _MCAST_PORT, _ALIAS),
 /// bound to 127.0.0.1. It never talks to the SendCtrl you use or to your network.
 pub fn test_mode() -> bool {
+    if !cfg!(any(test, feature = "testhooks")) {
+        return false;
+    }
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var_os("SENDCTRL_TEST").is_some())
+    *T.get_or_init(|| crate::hook!("SENDCTRL_TEST").ok().is_some())
 }
 
 /// The application ID (also the keyring items' "application" attribute).
@@ -123,13 +140,13 @@ fn activate(_app: &adw::Application) {
     }
     w.present();
     // For checking screens on a device: SENDCTRL_PAGE=history|favorites|selection|lock|pin|…
-    if let Ok(p) = std::env::var("SENDCTRL_PAGE") {
+    if let Ok(p) = crate::hook!("SENDCTRL_PAGE") {
         let w = w.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(300), move || ui::open_target(&w, &p));
     }
     // Test instances: SENDCTRL_TEST_SEND="HOST:PORT|FILE|FILE…" picks the files and sends them, as
     // tapping the device would.
-    if let Some(spec) = std::env::var("SENDCTRL_TEST_SEND").ok().filter(|_| test_mode()) {
+    if let Some(spec) = crate::hook!("SENDCTRL_TEST_SEND").ok().filter(|_| test_mode()) {
         let mut parts = spec.split('|');
         let (host, port) = parts.next().and_then(|a| a.rsplit_once(':')).map(|(h, p)| (h.to_string(), p.parse().unwrap_or(53317))).unwrap_or_default();
         let items = net::send::items_from_paths(&parts.map(std::path::PathBuf::from).collect::<Vec<_>>());
@@ -144,8 +161,23 @@ fn activate(_app: &adw::Application) {
     }
 }
 
+
+/// This program's path for desktop entries (autostart, "Open with"): the installed
+/// ~/.local/bin/sendctrl when it is there, otherwise the running file, never with the " (deleted)"
+/// that /proc/self/exe shows while an update replaces it.
+pub fn exe_path() -> String {
+    let installed = gtk::glib::home_dir().join(".local/bin/sendctrl");
+    let cur = std::env::current_exe().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+    let cur = cur.strip_suffix(" (deleted)").unwrap_or(&cur).to_string();
+    if installed.is_file() && (cur.is_empty() || !std::path::Path::new(&cur).is_file() || cur.ends_with("/.local/bin/sendctrl")) {
+        return installed.to_string_lossy().to_string();
+    }
+    if cur.is_empty() { "sendctrl".to_string() } else { cur }
+}
+
 fn main() -> glib::ExitCode {
     let mut args: Vec<String> = std::env::args().collect();
+    #[cfg(feature = "testhooks")]
     if let Some(i) = args.iter().position(|a| a == "--headless") {
         std::process::exit(headless::run(&args[i + 1..]));
     }
