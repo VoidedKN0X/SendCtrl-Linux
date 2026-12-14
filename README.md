@@ -24,7 +24,7 @@ SendCtrl is not made by or affiliated with the LocalSend project.
 **Send**
 - Pick files, a whole folder, a text, or what's on the clipboard (text, or files copied in the file manager); edit the selection before sending
 - Nearby devices with their type icon (phone, computer, web, terminal, server), model and address
-- Single mode (tap a device to send) or Multiple (tick several devices, send to all at once)
+- Single mode (tap a device to send), Multiple (tick several devices, send to all at once) or Link: share via link for devices without LocalSend, which open `http://<phone>:<port>` in a browser and download (each browser accepted by you, or automatically; plain HTTP while sharing, as in the official apps, because browsers refuse self-signed certificates)
 - Favourites: tap the heart on a device; send to a favourite by its last address even when it doesn't show up nearby; rename or remove them
 - Refresh announces this phone again; Scan asks every address of the network (the HTTP fallback, only when you tap it); add a device by its IP address and port
 - Progress with speed and cancel; asks for the PIN when the receiver wants one
@@ -36,6 +36,7 @@ SendCtrl is not made by or affiliated with the LocalSend project.
 - HTTPS with a self-generated certificate; its SHA-256 is the device ID (fingerprint). The client shows its certificate too, so receivers know who sends, and senders check the receiver's certificate against the fingerprint they found
 - `register`, `info`, `prepare-upload` (with `?pin=`), `upload`, `cancel`, sessions, one session at a time (409 for others), 204 for messages, 401/403/409/422/429 as specified
 - Plain HTTP when you turn encryption off
+- The download API (`prepare-download`, `download`, the web page) for Share via link
 - Protocol v1 for old apps: `/api/localsend/v1/info`, v1 send-request/send/cancel, and the v1 `announcement` flag
 
 **Settings**: device name, model and type, port, encryption, multicast address, discovery timeout, receive on/off, quick save, PIN, destination folder, save to history, verify checksums, auto finish, create checksums, background mode, "Open with" entry, app lock (PIN with PBKDF2 and fingerprint through fprintd, lock again after a time you choose), theme (System, Light, Dark, Black), colour from wallpaper (the phone's accent colour), reduce transparency.
@@ -93,8 +94,6 @@ PHONE=user@phone scripts/install-phone.sh
 - **Notification actions while locked**: Accept and Decline in a notification work, but the phone's lock screen may hide notification buttons; open SendCtrl to answer then.
 - **Colour from wallpaper**: Phosh has no Material You; SendCtrl uses the accent colour from the phone's settings (libadwaita) instead.
 - **Hide in screenshots / recent apps**: not possible on Phosh, so SendCtrl doesn't offer it.
-
-Not in this version (possible, but not built yet): LocalSend's "Share via link" (the download API: a web page that devices without LocalSend open in a browser).
 
 ## Licence
 
