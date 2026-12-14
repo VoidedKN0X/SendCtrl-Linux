@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SendCtrl</title>
+<style>
+  :root { color-scheme: dark light; --bg: #0F110C; --card: #1D2018; --raised: #262921; --text: #EBEDE8; --muted: #B9BFB0; --accent: #D5F2A6; --on: #344715; }
+  @media (prefers-color-scheme: light) { :root { --bg: #F9FBF7; --card: #EFF3EA; --raised: #E8ECE1; --text: #1A1D16; --muted: #5B6250; --accent: #608722; --on: #FFFFFF; } }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  .mark { color: var(--muted); font-weight: 600; font-size: 14px; }
+  h1 { font-size: 30px; letter-spacing: -0.03em; margin: 18px 0 4px; }
+  .meta { font: 12px monospace; color: var(--muted); }
+  .label { font: 11px monospace; color: var(--muted); text-transform: uppercase; margin: 24px 16px 8px; }
+  .card { background: var(--card); border-radius: 28px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid var(--raised); }
+  .row:first-child { border-top: none; }
+  .tile { width: 36px; height: 36px; border-radius: 12px; background: var(--raised); display: grid; place-items: center; flex: none; }
+  .name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+  .size { font: 12px monospace; color: var(--muted); }
+  a.btn, button { background: var(--accent); color: var(--on); border: none; border-radius: 999px; padding: 10px 18px; font: 600 14px system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+  .msg { background: var(--card); border-radius: 28px; padding: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .status { margin-top: 24px; color: var(--muted); }
+  input { font: 20px monospace; padding: 10px 14px; border-radius: 16px; border: 1px solid var(--raised); background: var(--card); color: var(--text); width: 10em; }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark">SendCtrl</div>
+  <h1 id="alias">…</h1>
+  <div class="meta" id="meta"></div>
+  <div id="content"><p class="status" id="status"></p></div>
+</main>
+<script>
+"use strict";
+const L = {
+  en: { wait: "Waiting for the other device to accept…", denied: "The other device declined.", error: "Couldn't reach the other device.", pin: "Enter the PIN shown on the other device", ok: "OK", files: "Files", download: "Download", copy: "Copy", wrong: "Wrong PIN", many: "Too many wrong PINs. Try again later." },
+  nl: { wait: "Wachten tot het andere apparaat accepteert…", denied: "Het andere apparaat heeft geweigerd.", error: "Kon het andere apparaat niet bereiken.", pin: "Voer de pincode in die het andere apparaat toont", ok: "OK", files: "Bestanden", download: "Downloaden", copy: "Kopiëren", wrong: "Verkeerde pincode", many: "Te veel verkeerde pincodes. Probeer het later opnieuw." },
+  fr: { wait: "En attente de l'acceptation de l'autre appareil…", denied: "L'autre appareil a refusé.", error: "Impossible de joindre l'autre appareil.", pin: "Saisissez le code PIN affiché sur l'autre appareil", ok: "OK", files: "Fichiers", download: "Télécharger", copy: "Copier", wrong: "Code PIN incorrect", many: "Trop de codes PIN erronés. Réessayez plus tard." },
+  de: { wait: "Warte, bis das andere Gerät annimmt …", denied: "Das andere Gerät hat abgelehnt.", error: "Das andere Gerät ist nicht erreichbar.", pin: "Gib die PIN ein, die das andere Gerät zeigt", ok: "OK", files: "Dateien", download: "Herunterladen", copy: "Kopieren", wrong: "Falsche PIN", many: "Zu viele falsche PINs. Versuche es später erneut." },
+};
+const T = L[(navigator.language || "en").slice(0, 2)] || L.en;
+const $ = (id) => document.getElementById(id);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function size(n) { const u = ["B", "kB", "MB", "GB"]; let i = 0; while (n >= 1000 && i < 3) { n /= 1000; i++; } return (i ? n.toFixed(1) : n) + " " + u[i]; }
+async function load(pin) {
+  $("status").textContent = T.wait;
+  const q = new URLSearchParams();
+  const sid = sessionStorage.getItem("sid");
+  if (sid) q.set("sessionId", sid);
+  if (pin) q.set("pin", pin);
+  let r;
+  try { r = await fetch("/api/localsend/v2/prepare-download?" + q, { method: "POST" }); } catch (e) { $("status").textContent = T.error; return; }
+  if (r.status === 401) return askPin(pin ? T.wrong : "");
+  if (r.status === 429) { $("status").textContent = T.many; return; }
+  if (r.status === 403) { $("status").textContent = T.denied; return; }
+  if (!r.ok) { $("status").textContent = T.error; return; }
+  const d = await r.json();
+  sessionStorage.setItem("sid", d.sessionId);
+  show(d);
+}
+function askPin(msg) {
+  const c = $("content"); c.textContent = "";
+  c.append(el("p", "status", msg || T.pin));
+  const i = el("input"); i.type = "password"; i.inputMode = "numeric"; i.autofocus = true;
+  const b = el("button", null, T.ok);
+  const go = () => { c.textContent = ""; c.append(el("p", "status")); c.lastChild.id = "status"; load(i.value); };
+  b.onclick = go; i.onkeydown = (e) => { if (e.key === "Enter") go(); };
+  const row = el("p"); row.append(i, " ", b); c.append(row); i.focus();
+}
+function show(d) {
+  $("alias").textContent = d.info.alias;
+  $("meta").textContent = [d.info.deviceModel, location.host].filter(Boolean).join(" · ");
+  document.title = d.info.alias + " · SendCtrl";
+  const c = $("content"); c.textContent = "";
+  const files = Object.values(d.files).sort((a, b) => a.fileName.localeCompare(b.fileName));
+  const texts = files.filter((f) => f.preview != null && f.fileType.startsWith("text/"));
+  for (const f of texts) {
+    const m = el("div", "msg", f.preview); c.append(el("div", "label", "Text"), m);
+    const b = el("button", null, T.copy); b.style.marginTop = "10px"; b.onclick = () => navigator.clipboard && navigator.clipboard.writeText(f.preview); c.append(b);
+  }
+  const rest = files.filter((f) => !texts.includes(f));
+  if (!rest.length) return;
+  c.append(el("div", "label", T.files));
+  const card = el("div", "card");
+  for (const f of rest) {
+    const row = el("div", "row");
+    const tile = el("div", "tile", "▤");
+    const name = el("div", "name"); name.append(el("div", null, f.fileName), el("div", "size", size(f.size)));
+    const a = el("a", "btn", T.download);
+    a.href = "/api/localsend/v2/download?" + new URLSearchParams({ sessionId: d.sessionId, fileId: f.id });
+    a.setAttribute("download", f.fileName.split("/").pop());
+    row.append(tile, name, a); card.append(row);
+  }
+  c.append(card);
+}
+load();
+</script>
+</body>
+</html>

@@ -25,6 +25,7 @@ pub enum Changed {
     Favorites,
     Scanning,
     Prefs,
+    WebShare,
 }
 
 #[derive(Clone)]
@@ -249,6 +250,8 @@ impl Window {
             }
             Event::Transfer(tr) => self.transfer_update(tr),
             Event::PinNeeded { peer, wrong, reply, .. } => crate::ui::send::ask_pin(self, &peer, wrong, reply),
+            Event::WebRequest(r) => crate::ui::webshare::request(self, &r),
+            Event::WebShare => self.changed(Changed::WebShare),
         }
     }
 

@@ -7,8 +7,9 @@ pub mod discovery;
 pub mod dto;
 pub mod iface;
 pub mod send;
-mod server;
+pub(crate) mod server;
 pub mod tls;
+pub mod web;
 
 use std::collections::{HashMap, HashSet};
 use std::net::{IpAddr, Ipv4Addr};
@@ -210,6 +211,10 @@ pub enum Event {
     PinNeeded { peer: String, wrong: bool, reply: oneshot::Sender<Option<String>> },
     Server { running: bool, error: Option<String> },
     Multicast { ok: bool },
+    /// A browser asks for the files shared by link.
+    WebRequest(web::WebRequest),
+    /// Browsers came or went.
+    WebShare,
     Scanning(bool),
 }
 
@@ -233,6 +238,7 @@ pub struct Engine {
     pub(crate) mcast: Mutex<Option<discovery::Multicast>>,
     pub(crate) sends: Mutex<HashMap<String, tokio::sync::watch::Sender<bool>>>,
     pub(crate) running_cfg: Mutex<Option<(u16, bool, bool, Ipv4Addr, u16)>>,
+    pub(crate) web: Mutex<Option<web::WebShare>>,
 }
 
 static ENGINE: OnceLock<Arc<Engine>> = OnceLock::new();
@@ -259,6 +265,7 @@ impl Engine {
                     mcast: Mutex::new(None),
                     sends: Mutex::new(HashMap::new()),
                     running_cfg: Mutex::new(None),
+                    web: Mutex::new(None),
                 })
             })
             .clone();
@@ -280,7 +287,8 @@ impl Engine {
 
     async fn apply(self: Arc<Self>) {
         let c = self.config();
-        let key = (c.port, c.https, c.receive, c.group, c.mcast_port);
+        let sharing = self.web_sharing();
+        let key = (c.port, self.serving_https(), c.receive || sharing, c.group, c.mcast_port);
         let changed = self.running_cfg.lock().unwrap().replace(key) != Some(key);
         if !changed {
             return;
@@ -293,7 +301,7 @@ impl Engine {
         }
         // Let the old sockets go before binding the port again.
         tokio::time::sleep(std::time::Duration::from_millis(150)).await;
-        if c.receive {
+        if c.receive || sharing {
             match server::start(self.clone()).await {
                 Ok(t) => {
                     *self.server_task.lock().unwrap() = Some(t);
@@ -317,13 +325,26 @@ impl Engine {
         }
     }
 
+    /// HTTPS, unless it's off or a link share needs plain HTTP for browsers.
+    pub fn serving_https(&self) -> bool {
+        self.config().https && !self.web_sharing()
+    }
+
+    /// Restarts the server (link sharing switched the protocol).
+    pub(crate) fn restart(self: &Arc<Self>) {
+        let me = self.clone();
+        crate::rt::rt().spawn(async move {
+            me.apply().await;
+        });
+    }
+
     pub(crate) fn emit(&self, e: Event) {
         let _ = self.events.try_send(e);
     }
 
     /// This device's fingerprint as other devices see it.
     pub fn fingerprint(&self) -> String {
-        if self.config().https { self.identity.fingerprint() } else { self.http_token.clone() }
+        if self.serving_https() { self.identity.fingerprint() } else { self.http_token.clone() }
     }
 
     /// The register/announce body describing this device.
@@ -336,8 +357,8 @@ impl Engine {
             device_type: Some(c.kind.as_str().into()),
             fingerprint: self.fingerprint(),
             port: Some(c.port),
-            protocol: Some(if c.https { "https" } else { "http" }.into()),
-            download: Some(false),
+            protocol: Some(if self.serving_https() { "https" } else { "http" }.into()),
+            download: Some(self.web_sharing()),
             announce,
             announcement: announce,
         }

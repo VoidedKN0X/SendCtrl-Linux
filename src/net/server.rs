@@ -44,11 +44,15 @@ pub(crate) struct Session {
     pub last_emit: Instant,
 }
 
-type Res = Response<Full<Bytes>>;
+type Res = Response<super::web::Body>;
 
-fn status(code: StatusCode, msg: &str) -> Res {
+fn full(b: Bytes) -> super::web::Body {
+    Full::new(b).map_err(|n| match n {}).boxed()
+}
+
+pub(crate) fn status(code: StatusCode, msg: &str) -> Res {
     let body = if msg.is_empty() { Bytes::new() } else { Bytes::from(serde_json::json!({ "message": msg }).to_string()) };
-    let mut r = Response::new(Full::new(body));
+    let mut r = Response::new(full(body));
     *r.status_mut() = code;
     if !msg.is_empty() {
         r.headers_mut().insert(hyper::header::CONTENT_TYPE, hyper::header::HeaderValue::from_static("application/json"));
@@ -56,13 +60,13 @@ fn status(code: StatusCode, msg: &str) -> Res {
     r
 }
 
-fn json<T: serde::Serialize>(v: &T) -> Res {
-    let mut r = Response::new(Full::new(Bytes::from(serde_json::to_vec(v).unwrap_or_default())));
+pub(crate) fn json<T: serde::Serialize>(v: &T) -> Res {
+    let mut r = Response::new(full(Bytes::from(serde_json::to_vec(v).unwrap_or_default())));
     r.headers_mut().insert(hyper::header::CONTENT_TYPE, hyper::header::HeaderValue::from_static("application/json"));
     r
 }
 
-fn query(req: &Request<Incoming>) -> HashMap<String, String> {
+pub(crate) fn query(req: &Request<Incoming>) -> HashMap<String, String> {
     req.uri().query().map(|q| url::form_urlencoded::parse(q.as_bytes()).into_owned().collect()).unwrap_or_default()
 }
 
@@ -91,7 +95,7 @@ pub(crate) async fn start(e: Arc<Engine>) -> anyhow::Result<tokio::task::JoinHan
     sock.bind(&SocketAddr::new(ip, c.port).into())?;
     sock.listen(64)?;
     let listener = tokio::net::TcpListener::from_std(sock.into())?;
-    let acceptor = if c.https { Some(tokio_rustls::TlsAcceptor::from(super::tls::server_config(&e.identity)?)) } else { None };
+    let acceptor = if e.serving_https() { Some(tokio_rustls::TlsAcceptor::from(super::tls::server_config(&e.identity)?)) } else { None };
     Ok(crate::rt::rt().spawn(async move {
         let mut conns = tokio::task::JoinSet::new();
         loop {
@@ -147,6 +151,9 @@ async fn route(e: Arc<Engine>, req: Request<Incoming>, peer: IpAddr, tls: bool, 
         (Method::POST, "/api/localsend/v2/upload") => upload(e, req, peer, false).await,
         (Method::POST, "/api/localsend/v1/send") => upload(e, req, peer, true).await,
         (Method::POST, "/api/localsend/v2/cancel") | (Method::POST, "/api/localsend/v1/cancel") => cancel(e, req, peer),
+        (Method::GET, "") | (Method::GET, "/index.html") if e.web_sharing() => super::web::index(),
+        (Method::POST, "/api/localsend/v2/prepare-download") => super::web::prepare_download(e, req, peer).await,
+        (Method::GET, "/api/localsend/v2/download") => super::web::download(e, req, peer).await,
         _ => status(StatusCode::NOT_FOUND, ""),
     }
 }
@@ -188,7 +195,7 @@ async fn register(e: Arc<Engine>, req: Request<Incoming>, peer: IpAddr, tls: boo
     json(&info_body(&e))
 }
 
-fn check_pin(e: &Engine, pin: Option<&String>, peer: IpAddr) -> Result<(), Res> {
+pub(crate) fn check_pin(e: &Engine, pin: Option<&String>, peer: IpAddr) -> Result<(), Res> {
     let Some(required) = e.config().pin.filter(|p| !p.is_empty()) else { return Ok(()) };
     let mut attempts = e.pin_attempts.lock().unwrap();
     let n = attempts.get(&peer).copied().unwrap_or(0);

@@ -129,6 +129,10 @@ pub fn page(win: &Window, r: &net::Request) {
 pub fn install(win: &Window) {
     let w = win.clone();
     win.nav().connect_popped(move |_, page| {
+        if page.tag().as_deref() == Some("webshare") {
+            w.engine().stop_web_share();
+            return;
+        }
         if let Some(s) = page.tag().and_then(|t| t.strip_prefix("request-").map(str::to_string)) {
             if PENDING.with(|p| p.borrow().contains_key(&s)) {
                 answer(&w, &s, false);

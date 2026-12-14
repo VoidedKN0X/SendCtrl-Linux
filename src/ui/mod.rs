@@ -8,6 +8,7 @@ pub mod request;
 pub mod send;
 pub mod settings;
 pub mod transfer;
+pub mod webshare;
 pub mod widgets;
 pub mod window;
 

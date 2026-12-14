@@ -5,6 +5,7 @@
 //!   sendctrl --headless receive                 accept everything, print what happens
 //!   sendctrl --headless discover SECONDS        announce, print the devices found
 //!   sendctrl --headless scan                    the HTTP subnet scan, print the devices found
+//!   sendctrl --headless share FILE…            share by link (every browser accepted)
 //!   sendctrl --headless forget-keys             remove the test instance's keyring items
 //!   sendctrl --headless send HOST:PORT ITEM…    ITEM is a path or text:…; exit 0 when delivered
 //!                                               (SENDCTRL_TEST_PIN answers a PIN request)
@@ -65,6 +66,19 @@ async fn main(e: Arc<net::Engine>, rx: async_channel::Receiver<Event>, mode: &st
                 }
             })
             .await;
+            0
+        }
+        "share" => {
+            // Share via link, every browser accepted; runs until killed.
+            let items = net::send::items_from_paths(&rest.iter().map(std::path::PathBuf::from).collect::<Vec<_>>());
+            e.start_web_share(items, true);
+            tokio::time::sleep(Duration::from_millis(600)).await;
+            println!("SHARING http://127.0.0.1:{}", e.config().port);
+            while let Ok(ev) = rx.recv().await {
+                if let Event::WebShare = ev {
+                    println!("BROWSERS {:?}", e.web_clients());
+                }
+            }
             0
         }
         "send" => {

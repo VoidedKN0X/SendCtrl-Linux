@@ -56,6 +56,8 @@ pub struct Prefs {
     /// "single" (tap a device to send) or "multiple" (pick several, then send).
     pub send_mode: String,
     pub favorites: Vec<Favorite>,
+    /// Share via link: let every browser download without asking.
+    pub web_auto_accept: bool,
     // Background
     /// Keep receiving with the window closed, and start at login.
     pub background: bool,
@@ -128,6 +130,7 @@ impl Default for Prefs {
             create_checksums: false,
             send_mode: "single".into(),
             favorites: vec![],
+            web_auto_accept: false,
             background: false,
             open_with: true,
             lock_timeout: "IMMEDIATELY".into(),

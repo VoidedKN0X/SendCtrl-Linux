@@ -241,7 +241,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     let spinner = adw::Spinner::builder().visible(false).build();
     col.append(&section(t("Nearby devices"), &[spinner.upcast_ref(), refresh.upcast_ref(), scan.upcast_ref(), add.upcast_ref()]));
     let mode = prefs::load().send_mode;
-    let seg = widgets::segment(&[("single", t("Single").to_string()), ("multiple", t("Multiple").to_string())], &mode, {
+    let seg = widgets::segment(&[("single", t("Single").to_string()), ("multiple", t("Multiple").to_string()), ("link", t("Link").to_string())], &mode, {
         let w = win.clone();
         move |k| {
             let k = k.to_string();
@@ -254,6 +254,18 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     col.append(&seg);
     let devices = widgets::list();
     col.append(&devices);
+    // Link mode: share by a web address for devices without LocalSend.
+    let link = widgets::list();
+    let lrow = widgets::row(Some("web-browser-symbolic"), t("Share via link"), Some(t("Devices without LocalSend open a web address on this network and download what you picked")));
+    lrow.set_subtitle_lines(0);
+    lrow.set_activatable(true);
+    lrow.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    {
+        let w = win.clone();
+        lrow.connect_activated(move |_| crate::ui::webshare::start(&w));
+    }
+    link.append(&lrow);
+    col.append(&link);
     let send_many = widgets::primary("");
     send_many.set_margin_top(14);
     col.append(&send_many);
@@ -301,10 +313,13 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
         }
     };
     let fill_devices = {
-        let (w, devices, send_many) = (win.clone(), devices.clone(), send_many.clone());
+        let (w, devices, send_many, link) = (win.clone(), devices.clone(), send_many.clone(), link.clone());
         move || {
             devices.remove_all();
-            let multiple = prefs::load().send_mode == "multiple";
+            let mode = prefs::load().send_mode;
+            let multiple = mode == "multiple";
+            devices.set_visible(mode != "link");
+            link.set_visible(mode == "link");
             let list = w.i().devices.borrow().clone();
             if list.is_empty() {
                 let r = widgets::row(Some("network-wireless-symbolic"), t("Looking for devices…"), Some(t("Open LocalSend or SendCtrl on the other device, on the same Wi-Fi. If it doesn't show up, tap Scan or add it by address.")));
