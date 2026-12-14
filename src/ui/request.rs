@@ -88,7 +88,7 @@ pub fn page(win: &Window, r: &net::Request) {
     col.append(&list);
     col.append(&widgets::section(t("Save to"), &[]));
     let dl = widgets::list();
-    let folder = crate::data::prefs::load().destination;
+    let folder = win.engine().config().destination.display().to_string();
     let drow = widgets::row(Some("folder-symbolic"), &folder, None);
     drow.set_activatable(true);
     drow.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));

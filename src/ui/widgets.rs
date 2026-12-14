@@ -111,7 +111,7 @@ pub fn page_column() -> (gtk::ScrolledWindow, gtk::Box) {
 
 /// A sub screen's top bar (CtrlBackBar, as in FilesCtrl): a 44 square back button, then the title in
 /// bold on the left with an optional mono subtitle under it, and actions on the right.
-pub fn back_bar(title: &str, subtitle: Option<&str>, actions: &[&gtk::Widget]) -> (adw::HeaderBar, gtk::Label) {
+pub fn back_bar(title: &str, subtitle: Option<&str>, actions: &[&gtk::Widget]) -> (adw::HeaderBar, gtk::Label, gtk::Label) {
     let hb = adw::HeaderBar::builder().show_back_button(false).show_start_title_buttons(false).show_end_title_buttons(false).css_classes(["ctrl-backbar"]).build();
     hb.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
     let back = gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["square-button"]).valign(gtk::Align::Center).action_name("navigation.pop").build();
@@ -126,7 +126,7 @@ pub fn back_bar(title: &str, subtitle: Option<&str>, actions: &[&gtk::Widget]) -
     for a in actions.iter().rev() {
         hb.pack_end(*a);
     }
-    (hb, sl)
+    (hb, tl, sl)
 }
 
 /// A sub screen: the back bar over `content`.
@@ -134,12 +134,12 @@ pub fn sub_page(title: &str, tag: &str, content: &impl IsA<gtk::Widget>, actions
     sub_page_with(title, None, tag, content, actions).0
 }
 
-pub fn sub_page_with(title: &str, subtitle: Option<&str>, tag: &str, content: &impl IsA<gtk::Widget>, actions: &[&gtk::Widget]) -> (adw::NavigationPage, gtk::Label) {
-    let (hb, sub) = back_bar(title, subtitle, actions);
+pub fn sub_page_with(title: &str, subtitle: Option<&str>, tag: &str, content: &impl IsA<gtk::Widget>, actions: &[&gtk::Widget]) -> (adw::NavigationPage, gtk::Label, gtk::Label) {
+    let (hb, tl, sub) = back_bar(title, subtitle, actions);
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&hb);
     tv.set_content(Some(content));
-    (adw::NavigationPage::builder().title(title).tag(tag).child(&tv).build(), sub)
+    (adw::NavigationPage::builder().title(title).tag(tag).child(&tv).build(), tl, sub)
 }
 
 /// Asks before doing something that can't be undone.

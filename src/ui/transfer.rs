@@ -73,8 +73,9 @@ pub fn page(win: &Window, id: &str) -> adw::NavigationPage {
     buttons.append(&done);
     buttons.append(&cancel);
     col.append(&buttons);
-    let title = win.transfer(id).map(|tr| if tr.incoming { f("From {name}", &[("name", &tr.peer.alias)]) } else { f("To {name}", &[("name", &tr.peer.alias)]) }).unwrap_or_else(|| t("Transfer").into());
-    let (page, sub) = widgets::sub_page_with(&title, Some(""), &format!("transfer-{id}"), &sw, &[]);
+    let title_of = |tr: &Transfer| if tr.incoming { f("From {name}", &[("name", &tr.peer.alias)]) } else { f("To {name}", &[("name", &tr.peer.alias)]) };
+    let title = win.transfer(id).map(|tr| title_of(&tr)).unwrap_or_else(|| t("Transfer").into());
+    let (page, title_label, sub) = widgets::sub_page_with(&title, Some(""), &format!("transfer-{id}"), &sw, &[]);
     {
         let (w, tid) = (win.clone(), id.to_string());
         cancel.connect_clicked(move |_| w.engine().cancel(&tid));
@@ -123,6 +124,7 @@ pub fn page(win: &Window, id: &str) -> adw::NavigationPage {
             }
             numbers.set_label(&parts.join(" · "));
             sub.set_label(&format!("{}:{}", tr.peer.ip, tr.peer.port));
+            title_label.set_label(&title_of(&tr));
             sub.set_visible(true);
             if rows.borrow().len() != tr.files.len() {
                 list.remove_all();

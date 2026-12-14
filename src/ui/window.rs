@@ -336,14 +336,26 @@ impl Window {
         }
     }
 
+    /// Accept from a notification: everything, into the usual folder (the page offers choices).
     pub fn accept(&self, session: &str) {
+        let waiting = self.0.pending_requests.borrow().iter().find(|r| r.session == session).cloned();
         self.0.pending_requests.borrow_mut().retain(|r| r.session != session);
-        request::answer(self, session, true);
+        self.0.app.withdraw_notification(&format!("request-{session}"));
+        match waiting {
+            Some(r) => self.engine().decide(session, net::Decision { accept: r.files.iter().map(|f| f.id.clone()).collect(), destination: None }),
+            None => request::answer(self, session, true),
+        }
     }
 
     pub fn decline(&self, session: &str) {
+        let waiting = self.0.pending_requests.borrow().iter().any(|r| r.session == session);
         self.0.pending_requests.borrow_mut().retain(|r| r.session != session);
-        request::answer(self, session, false);
+        self.0.app.withdraw_notification(&format!("request-{session}"));
+        if waiting {
+            self.engine().decide(session, net::Decision { accept: HashSet::new(), destination: None });
+        } else {
+            request::answer(self, session, false);
+        }
     }
 
     pub fn transfer(&self, id: &str) -> Option<Transfer> {
