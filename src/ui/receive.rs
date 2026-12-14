@@ -100,6 +100,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
         .xalign(0.0)
         .css_classes(["dim-label", "caption"])
         .margin_start(16)
+        .margin_end(16)
         .margin_top(8)
         .build();
     col.append(&qs_note);

@@ -66,6 +66,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         .xalign(0.0)
         .css_classes(["dim-label", "caption"])
         .margin_start(16)
+        .margin_end(16)
         .margin_top(10)
         .build();
     col.append(&note);

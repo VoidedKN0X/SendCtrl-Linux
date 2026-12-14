@@ -69,12 +69,16 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 .brand { font-weight: 700; font-size: 0.75em; letter-spacing: 2px; color: var(--ctrl-muted); }
 .pin-dots { font-size: 28px; letter-spacing: 8px; }
 .pin-key { min-width: 72px; min-height: 56px; font-size: 22px; border-radius: 999px; }
-headerbar.ctrl-backbar { padding: 12px 12px 8px 16px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
-headerbar.ctrl-backbar .square-button { margin-right: 14px; }
+/* With the header bar's own 6: the back square 20 from the left, the last action 20 from the right. */
+headerbar.ctrl-backbar { padding: 12px 14px 8px 14px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }
+headerbar.ctrl-backbar .start > .square-button { margin-right: 14px; }
 headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .back-title { font-size: 20px; font-weight: 700; letter-spacing: -0.2px; }
 .back-sub { font-family: monospace; font-size: 12px; color: var(--ctrl-muted); }
-.top-bar { padding: 10px 10px 4px 12px; min-height: 52px; }
+/* "send-top", not "top-bar": libadwaita already gives every toolbar view's top bar slot that class, so
+   the bars were indented twice. A header bar adds 6 of its own: the wordmark (8 margin) lands 20 in, the
+   last button 20 from the right. */
+.send-top { padding: 10px 14px 4px 6px; min-height: 52px; }
 .wordmark { font-weight: 600; font-size: 14px; letter-spacing: 0; color: var(--ctrl-muted); margin-left: 8px; }
 .page-title { font-size: 30px; font-weight: 700; letter-spacing: -0.9px; }
 
