@@ -46,8 +46,7 @@ pub fn ipv4(loopback: bool) -> Vec<Iface> {
             if loopback && addr != Ipv4Addr::LOCALHOST {
                 continue;
             }
-            // Cellular data (rmnet, wwan, ccmni) is no place for LocalSend.
-            if ["rmnet", "wwan", "ccmni", "qmimux"].iter().any(|x| name.starts_with(x)) {
+            if !usable(&name) {
                 continue;
             }
             out.push(Iface { name, addr, netmask });
@@ -57,8 +56,29 @@ pub fn ipv4(loopback: bool) -> Vec<Iface> {
     out
 }
 
+/// Cellular data (rmnet, qmapmux on Qualcomm phones such as the Fairphone, wwan, ccmni) is no place for
+/// LocalSend; Wi-Fi, hotspot, Ethernet and USB networking are.
+pub fn usable(name: &str) -> bool {
+    !["rmnet", "qmapmux", "qmimux", "wwan", "ccmni", "v4-rmnet", "clat"].iter().any(|x| name.starts_with(x))
+}
+
 /// The addresses to try in a subnet scan of `iface`: its /24 (as LocalSend does), without itself.
 pub fn scan_targets(iface: &Iface) -> Vec<Ipv4Addr> {
     let o = iface.addr.octets();
     (1..=254u8).map(|h| Ipv4Addr::new(o[0], o[1], o[2], h)).filter(|a| *a != iface.addr).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cellular_interfaces_are_left_out() {
+        for n in ["wlan0", "usb0", "eth0", "enp3s0", "ap0", "veth0"] {
+            assert!(usable(n), "{n}");
+        }
+        for n in ["rmnet_data0", "qmapmux0.0", "qmapmux0.1", "wwan0", "ccmni1", "qmimux0"] {
+            assert!(!usable(n), "{n}");
+        }
+    }
 }

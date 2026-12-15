@@ -272,7 +272,54 @@ impl Engine {
             .clone();
         let e2 = e.clone();
         crate::rt::rt().spawn(async move { e2.apply().await });
+        static WATCHING: std::sync::Once = std::sync::Once::new();
+        WATCHING.call_once(|| {
+            let e3 = e.clone();
+            crate::rt::rt().spawn(async move { e3.watch_network().await });
+        });
         e
+    }
+
+    /// Follows the phone's networks: when Wi-Fi (or a hotspot, USB, Ethernet) comes, goes or gets a new address,
+    /// multicast is set up again on what's there now and this device announces itself. Without this, SendCtrl
+    /// started before Wi-Fi was up (at login, in the background) or after a reconnect could neither hear nor send
+    /// announcements, and devices were only found by scanning.
+    async fn watch_network(self: Arc<Self>) {
+        let mut last: Option<Vec<Ipv4Addr>> = None;
+        loop {
+            tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+            let mut now: Vec<Ipv4Addr> = iface::ipv4(self.config().loopback_only).iter().map(|i| i.addr).collect();
+            now.sort();
+            let missing = self.mcast.lock().unwrap().is_none();
+            if last.as_ref().is_some_and(|l| *l == now) && !(missing && !now.is_empty()) {
+                continue;
+            }
+            let first = last.is_none();
+            last = Some(now);
+            // The first look only takes note, unless multicast couldn't start (no network yet).
+            if first && !missing {
+                continue;
+            }
+            self.network_changed();
+        }
+    }
+
+    /// Multicast again on the networks there are now, and announce.
+    pub(crate) fn network_changed(self: &Arc<Self>) {
+        if self.running_cfg.lock().unwrap().is_none() {
+            return;
+        }
+        if let Some(m) = self.mcast.lock().unwrap().take() {
+            m.stop();
+        }
+        match discovery::Multicast::start(self.clone()) {
+            Ok(m) => {
+                *self.mcast.lock().unwrap() = Some(m);
+                self.emit(Event::Multicast { ok: true });
+                self.announce();
+            }
+            Err(_) => self.emit(Event::Multicast { ok: false }),
+        }
     }
 
     pub fn config(&self) -> Config {
