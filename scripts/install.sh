@@ -16,6 +16,13 @@ U=${SUDO_USER:-$(id -un)}
 RULE=/etc/nftables.d/60_sendctrl.nft
 
 reload_fw() {
+    # Check the whole rule set with the new file first: a file nft can't read makes the reload fail,
+    # and the restart after it would flush the firewall and leave it empty (also at every boot).
+    if command -v nft >/dev/null 2>&1 && [ -f /etc/nftables.nft ] && ! nft -c -f /etc/nftables.nft >/dev/null; then
+        rm -f "$RULE"
+        echo "nftables refused the rule set with this file; the firewall was not reloaded." >&2
+        exit 1
+    fi
     if command -v systemctl >/dev/null 2>&1 && systemctl is-active -q nftables; then systemctl reload nftables || systemctl restart nftables
     elif command -v rc-service >/dev/null 2>&1; then rc-service nftables reload
     else nft -f /etc/nftables.nft; fi
@@ -26,6 +33,9 @@ case "${1:-}" in
     [ "$(id -u)" = 0 ] || { echo "Run it with sudo." >&2; exit 1; }
     P=${2:-}
     case $P in ''|*[!0-9]*) echo "Usage: sudo sh install.sh --open-port PORT" >&2; exit 2 ;; esac
+    # 1-65535 only, without leading zeros (nft refuses anything else).
+    P=$(printf '%s' "$P" | sed 's/^0*//')
+    [ -n "$P" ] && [ "${#P}" -le 5 ] && [ "$P" -le 65535 ] || { echo "PORT must be 1-65535." >&2; exit 2; }
     printf '#!/usr/sbin/nft -f\n# SendCtrl (LocalSend) on a custom port, written by SendCtrl'"'"'s install.sh\ntable inet filter {\n\tchain input {\n\t\tudp dport %s accept comment "sendctrl discovery"\n\t\ttcp dport %s accept comment "sendctrl file transfer"\n\t}\n}\n' "$P" "$P" > "$RULE"
     chmod 644 "$RULE"
     reload_fw
