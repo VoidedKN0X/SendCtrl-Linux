@@ -27,3 +27,10 @@ PHONE=user@phone scripts/install-phone.sh
 `scripts/interop-test.py` checks SendCtrl against the official LocalSend implementation (its `localsend-cli`, built from github.com/localsend/localsend) in a private network namespace: discovery both ways, files, folders, text messages, PIN, plain HTTP, SHA-256 checksums, decline and cancel on either side (13 checks).
 
 `SENDCTRL_TEST_SOAK=<s>` steps through the screens every <s> seconds for long runs (memory, threads, file descriptors; `SENDCTRL_TEST_SOAK_ONLY=a,b` for some of them) and `CTRL_TEST_RELEASE=1` reports whether each closed screen was freed (shared `src/ui/soak.rs` and `src/ui/release.rs`). `SENDCTRL_TEST_FONT=1.25` (or `CTRL_FONT_SCALE=1.25`) makes the text as large as the phone's 1.25 text size and reports what sticks out of the window. `SENDCTRL_TEST_AUTOSTART=1` lets a test instance write its autostart entry (temporary HOME only) and `SENDCTRL_TEST_CLOSE=<s>` closes the window after <s> seconds, for checking "Run in the background" both ways.
+
+## Releases
+
+Releases are built by GitHub Actions, not on the PC (`.github/workflows/ci.yml`): bump `version` in
+`Cargo.toml`, write the release note as the commit message's body, push to main. The tests run first;
+then `scripts/make-release.sh` builds the tarball natively on aarch64 in Alpine edge, and the release is
+published with the tarball, its SHA-256 and a build attestation.

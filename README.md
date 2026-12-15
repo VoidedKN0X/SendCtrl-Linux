@@ -1,5 +1,7 @@
 # SendCtrl for Linux phones
 
+[![Tests](https://github.com/VoidedKN0X/SendCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/SendCtrl-Linux/actions/workflows/ci.yml)
+
 SendCtrl sends files, folders, text and links to nearby devices, and receives them, over your own Wi-Fi. It speaks the **LocalSend protocol** (v2.2), so it works with the official [LocalSend](https://localsend.org) apps on Android, iOS, Windows, macOS and Linux, and with other SendCtrl phones. No account, no internet, no cloud: everything goes straight from one device to the other, encrypted.
 
 A native Rust + GTK4/libadwaita app for postmarketOS / Alpine with Phosh, built and tested on the Fairphone 6. Part of the VKNXWorks Ctrl series, in its Ctrl Tonal look (SendCtrl's colour is lime).
@@ -152,6 +154,17 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 | VaultCtrl | Bitwarden and Vaultwarden password manager | [VaultCtrl](https://github.com/VoidedKN0X/VaultCtrl) | [VaultCtrl-Linux](https://github.com/VoidedKN0X/VaultCtrl-Linux) |
 | WakeCtrl | Keep the screen awake, per app or while charging | [WakeCtrl](https://github.com/VoidedKN0X/WakeCtrl) | – |
 | WrtCtrl | Manage your OpenWrt router | [WrtCtrl](https://github.com/VoidedKN0X/WrtCtrl) | [WrtCtrl-Linux](https://github.com/VoidedKN0X/WrtCtrl-Linux) |
+
+## Built by GitHub
+
+**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
+from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
+builds has no secrets and the job that publishes runs none of the app's code.
+
+**Check a download.** Compare `sha256sum SendCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
+the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
+`gh attestation verify SendCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/SendCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
+(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
 
 ## Licence
 
