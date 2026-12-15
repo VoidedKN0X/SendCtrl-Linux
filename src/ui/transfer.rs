@@ -161,7 +161,7 @@ pub fn page(win: &Window, id: &str) -> adw::NavigationPage {
         let weak = page.downgrade();
         let (w, id) = (win.clone(), id.to_string());
         let ticker = update.clone();
-        win.subscribe(move |c| {
+        win.subscribe(&page, move |c| {
             let Some(page) = weak.upgrade() else { return false };
             if *c == Changed::Transfer(id.clone()) {
                 ticker();

@@ -168,7 +168,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     fill();
     {
         let weak = list.downgrade();
-        win.subscribe(move |c| {
+        win.subscribe(&list, move |c| {
             if weak.upgrade().is_none() {
                 return false;
             }

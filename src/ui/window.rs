@@ -28,6 +28,8 @@ pub enum Changed {
     WebShare,
 }
 
+type Listener = dyn Fn(&Changed) -> bool;
+
 #[derive(Clone)]
 pub struct Window(Rc<Inner>);
 
@@ -46,7 +48,8 @@ pub struct Inner {
     pub multicast_ok: Cell<bool>,
     pub scanning: Cell<bool>,
     pub identity_saved: bool,
-    listeners: RefCell<Vec<Box<dyn Fn(&Changed) -> bool>>>,
+    /// Weak: each screen keeps its own listener (release::tie), so a closed screen goes with it.
+    listeners: RefCell<Vec<std::rc::Weak<Listener>>>,
     /// Requests waiting while the app was locked or hidden.
     pub pending_requests: RefCell<Vec<net::Request>>,
 }
@@ -102,6 +105,7 @@ impl Window {
                 crate::ui::lock::on_background();
             }
         });
+        crate::ui::release::watch(&this.0.win, &this.0.nav);
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this.0.nav.replace(&[home::page(&this)]);
         request::install(&this);
@@ -144,14 +148,17 @@ impl Window {
         self.0.toasts.add_toast(toast);
     }
 
-    /// Calls `f` on every change until it returns false (its widget is gone).
-    pub fn subscribe(&self, f: impl Fn(&Changed) -> bool + 'static) {
-        self.0.listeners.borrow_mut().push(Box::new(f));
+    /// Calls `f` on every change until it returns false or `owner` (its screen) goes: `owner` keeps
+    /// `f`, the list only a weak reference, so `f` holding the screen's widgets doesn't keep a
+    /// closed screen alive.
+    pub fn subscribe(&self, owner: &impl IsA<gtk::Widget>, f: impl Fn(&Changed) -> bool + 'static) {
+        let f: Rc<Listener> = Rc::new(f);
+        self.0.listeners.borrow_mut().push(crate::ui::release::tie(owner, f));
     }
 
     pub fn changed(&self, c: Changed) {
         let list = self.0.listeners.take();
-        let keep: Vec<_> = list.into_iter().filter(|f| f(&c)).collect();
+        let keep: Vec<_> = list.into_iter().filter(|w| w.upgrade().is_some_and(|f| f(&c))).collect();
         let mut l = self.0.listeners.borrow_mut();
         let added = std::mem::take(&mut *l);
         *l = keep;

@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pub mod blurbar;
+pub mod release;
+#[cfg(feature = "testhooks")]
+pub mod soak;
 pub mod favorites;
 #[cfg(feature = "testhooks")]
 pub mod frametest;

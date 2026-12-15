@@ -82,7 +82,7 @@ pub fn page(win: &Window, r: &net::Request) {
             }
         });
         row.add_suffix(&cb);
-        row.set_activatable_widget(Some(&cb));
+        crate::ui::widgets::activates(&row, &cb);
         list.append(&row);
     }
     col.append(&list);

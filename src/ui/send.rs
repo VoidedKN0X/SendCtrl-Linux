@@ -190,7 +190,7 @@ fn device_row(win: &Window, d: &Device, multiple: bool) -> adw::ActionRow {
             w.changed(Changed::Selection);
         });
         r.add_prefix(&cb);
-        r.set_activatable_widget(Some(&cb));
+        crate::ui::widgets::activates(&r, &cb);
     } else {
         let (w, d) = (win.clone(), d.clone());
         r.connect_activated(move |_| w.send_to(vec![d.clone()]));
@@ -344,7 +344,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
         let weak = devices.downgrade();
         let spinner = spinner.clone();
         let w = win.clone();
-        win.subscribe(move |c| {
+        win.subscribe(&devices, move |c| {
             if weak.upgrade().is_none() {
                 return false;
             }
@@ -399,7 +399,7 @@ pub fn selection_page(win: &Window) -> adw::NavigationPage {
     fill();
     {
         let weak = list.downgrade();
-        win.subscribe(move |c| {
+        win.subscribe(&list, move |c| {
             if weak.upgrade().is_none() {
                 return false;
             }

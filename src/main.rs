@@ -71,7 +71,10 @@ fn startup(app: &adw::Application) {
         gtk::IconTheme::for_display(&display).add_resource_path(&format!("{RES}/icons"));
     }
     theme::init(RES, &p.theme, p.system_accent, p.reduce_transparency);
-    if !test_mode() {
+    #[cfg(feature = "testhooks")]
+    ui::soak::font("SENDCTRL_TEST_FONT");
+    // Test instances leave these alone, unless SENDCTRL_TEST_AUTOSTART says to (with a temp HOME).
+    if !test_mode() || crate::hook!("SENDCTRL_TEST_AUTOSTART").is_ok() {
         data::integration::set_open_with(p.open_with);
         data::prefs::set_autostart(p.background);
     }
@@ -133,9 +136,13 @@ fn startup(app: &adw::Application) {
     });
 }
 
-fn activate(_app: &adw::Application) {
+fn activate(app: &adw::Application) {
     let Some(w) = ui::window::Window::current() else { return };
     if BACKGROUND.swap(false, Ordering::SeqCst) {
+        // Started at login: only stays when "Run in the background" is on (not from a stale entry).
+        if !data::prefs::load().background {
+            app.quit();
+        }
         return;
     }
     w.present();
@@ -143,6 +150,25 @@ fn activate(_app: &adw::Application) {
     if let Ok(p) = crate::hook!("SENDCTRL_PAGE") {
         let w = w.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(300), move || ui::open_target(&w, &p));
+    }
+    // SENDCTRL_TEST_CLOSE=<s>: closes the window after <s> seconds, as the close button would.
+    #[cfg(feature = "testhooks")]
+    if let Some(secs) = crate::hook!("SENDCTRL_TEST_CLOSE").ok().and_then(|v| v.parse::<u32>().ok()) {
+        let win = w.widget().clone();
+        glib::timeout_add_seconds_local_once(secs, move || win.close());
+    }
+    // Long runs and large text (SENDCTRL_TEST_SOAK, SENDCTRL_TEST_FONT / CTRL_FONT_SCALE).
+    #[cfg(feature = "testhooks")]
+    {
+        let mut steps: Vec<ui::soak::Step> = vec![];
+        for tab in ["receive", "send", "settings"] {
+            steps.push((tab, std::rc::Rc::new(move || ui::home::select_tab(tab))));
+        }
+        for page in ["history", "favorites", "selection", "text", "address", "pin", "request", "message", "transfer", "sending"] {
+            let w = w.clone();
+            steps.push((page, std::rc::Rc::new(move || ui::open_target(&w, page))));
+        }
+        ui::soak::start(w.widget(), "SENDCTRL_TEST_SOAK", "SENDCTRL_TEST_FONT", steps);
     }
     // Test instances: SENDCTRL_TEST_SEND="HOST:PORT|FILE|FILE…" picks the files and sends them, as
     // tapping the device would.

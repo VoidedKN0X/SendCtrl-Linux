@@ -87,7 +87,7 @@ fn page(win: &Window) -> adw::NavigationPage {
     fill();
     {
         let weak = clients.downgrade();
-        win.subscribe(move |c| {
+        win.subscribe(&clients, move |c| {
             if weak.upgrade().is_none() {
                 return false;
             }

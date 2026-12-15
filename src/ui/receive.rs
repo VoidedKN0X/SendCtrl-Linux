@@ -68,7 +68,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     refresh_hero();
     {
         let weak = alias.downgrade();
-        win.subscribe(move |c| {
+        win.subscribe(&alias, move |c| {
             if weak.upgrade().is_none() {
                 return false;
             }
@@ -132,7 +132,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     fill();
     {
         let weak = list.downgrade();
-        win.subscribe(move |c| {
+        win.subscribe(&list, move |c| {
             if weak.upgrade().is_none() {
                 return false;
             }

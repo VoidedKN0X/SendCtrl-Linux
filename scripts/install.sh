@@ -46,7 +46,6 @@ as_user "set -e
   mkdir -p ~/.local/bin ~/.local/share/applications ~/.local/share/icons/hicolor/256x256/apps
   install -m 755 '$PWD/sendctrl' ~/.local/bin/sendctrl.new && mv ~/.local/bin/sendctrl.new ~/.local/bin/sendctrl
   sed \"s#^Exec=sendctrl#Exec=\$HOME/.local/bin/sendctrl#\" '$PWD/com.vknxworks.SendCtrl.desktop' > ~/.local/share/applications/com.vknxworks.SendCtrl.desktop
-  sed \"s#^Exec=sendctrl#Exec=\$HOME/.local/bin/sendctrl#\" '$PWD/com.vknxworks.SendCtrl.Send.desktop' > ~/.local/share/applications/com.vknxworks.SendCtrl.Send.desktop
   install -m 644 '$PWD/com.vknxworks.SendCtrl.png' ~/.local/share/icons/hicolor/256x256/apps/
   gtk4-update-icon-cache -q -t -f ~/.local/share/icons/hicolor 2>/dev/null || true
   update-desktop-database -q ~/.local/share/applications 2>/dev/null || true"

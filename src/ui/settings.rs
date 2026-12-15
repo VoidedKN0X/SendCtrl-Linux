@@ -98,7 +98,7 @@ fn receive_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
     });
     {
         let weak = pin_row.downgrade();
-        win.subscribe(move |c| {
+        win.subscribe(&pin_row, move |c| {
             let Some(r) = weak.upgrade() else { return false };
             if *c == Changed::Prefs {
                 let on = prefs::load().require_pin;
@@ -405,7 +405,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     let w = win.clone();
     let weak = holder.downgrade();
     let was = std::cell::Cell::new(lock::enabled());
-    win.subscribe(move |c| {
+    win.subscribe(&holder, move |c| {
         let Some(col) = weak.upgrade() else { return false };
         if *c == Changed::Prefs && was.get() != lock::enabled() {
             was.set(lock::enabled());
