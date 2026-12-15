@@ -205,7 +205,11 @@ fn network_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
             prefs::update(|p| p.port = n);
             changed(&w);
             if n != 53317 {
-                w.toast(&f("postmarketOS' firewall only opens 53317. To receive on {port}, run: sudo sh install.sh --open-port {port}", &[("port", &n)]));
+                if packaged() {
+                    w.toast(&f("postmarketOS' firewall only opens 53317. To receive on {port}, run: sudo sendctrl-firewall open {port}", &[("port", &n)]));
+                } else {
+                    w.toast(&f("postmarketOS' firewall only opens 53317. To receive on {port}, run: sudo sh install.sh --open-port {port}", &[("port", &n)]));
+                }
             }
         }
         _ => w.toast(t("Use a port from 1024 to 65535")),
@@ -387,7 +391,7 @@ fn about_group(win: &Window) -> adw::PreferencesGroup {
     if !win.i().identity_saved {
         g.add(&row(Some("dialog-warning-symbolic"), t("The keyring isn't available"), Some(t("This phone gets a new device ID every time SendCtrl starts, so favourites on other devices won't recognise it."))));
     }
-    g.add(&row(Some("network-wired-symbolic"), t("Firewall"), Some(t("postmarketOS opens port 53317 (UDP and TCP) for LocalSend. A different port needs: sudo sh install.sh --open-port PORT"))));
+    g.add(&row(Some("network-wired-symbolic"), t("Firewall"), Some(if packaged() { t("postmarketOS opens port 53317 (UDP and TCP) for LocalSend. A different port needs: sudo sendctrl-firewall open PORT") } else { t("postmarketOS opens port 53317 (UDP and TCP) for LocalSend. A different port needs: sudo sh install.sh --open-port PORT") })));
     g.add(&row(Some("x-office-document-symbolic"), t("Licence"), Some("GPL-3.0")));
     g
 }
@@ -428,4 +432,9 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
         true
     });
     sw
+}
+
+/// Installed from the sendctrl package (in /usr) rather than with install.sh.
+fn packaged() -> bool {
+    std::env::current_exe().is_ok_and(|p| p.starts_with("/usr/"))
 }

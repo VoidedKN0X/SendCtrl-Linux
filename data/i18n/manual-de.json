@@ -189,5 +189,7 @@
  "{name} withdrew the request": "{name} hat die Anfrage zurückgezogen",
  "{n} items": "{n} Elemente",
  "{n} items shared · plain HTTP, as browsers don't accept this phone's certificate": "{n} Elemente geteilt · einfaches HTTP, weil Browser das Zertifikat dieses Telefons nicht akzeptieren",
- "{time} left": "noch {time}"
+ "{time} left": "noch {time}",
+ "postmarketOS' firewall only opens 53317. To receive on {port}, run: sudo sendctrl-firewall open {port}": "Die Firewall von postmarketOS öffnet nur 53317. Um auf {port} zu empfangen, führe aus: sudo sendctrl-firewall open {port}",
+ "postmarketOS opens port 53317 (UDP and TCP) for LocalSend. A different port needs: sudo sendctrl-firewall open PORT": "postmarketOS öffnet Port 53317 (UDP und TCP) für LocalSend. Ein anderer Port braucht: sudo sendctrl-firewall open PORT"
 }

@@ -255,5 +255,7 @@
 "{name} withdrew the request": "{name} heeft het verzoek ingetrokken",
 "{n} items": "{n} items",
 "{n} items shared · plain HTTP, as browsers don't accept this phone's certificate": "{n} items gedeeld · gewone HTTP, want browsers aanvaarden het certificaat van deze telefoon niet",
-"{time} left": "nog {time}"
+"{time} left": "nog {time}",
+"postmarketOS' firewall only opens 53317. To receive on {port}, run: sudo sendctrl-firewall open {port}": "De firewall van postmarketOS opent alleen 53317. Om op {port} te ontvangen, voer uit: sudo sendctrl-firewall open {port}",
+"postmarketOS opens port 53317 (UDP and TCP) for LocalSend. A different port needs: sudo sendctrl-firewall open PORT": "postmarketOS opent poort 53317 (UDP en TCP) voor LocalSend. Een andere poort vraagt: sudo sendctrl-firewall open POORT"
 }
