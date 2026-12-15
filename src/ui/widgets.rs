@@ -142,7 +142,13 @@ pub fn sub_page_with(title: &str, subtitle: Option<&str>, tag: &str, content: &i
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&hb);
     tv.set_content(Some(content));
-    (adw::NavigationPage::builder().title(title).tag(tag).child(&tv).build(), tl, sub)
+    let page = adw::NavigationPage::builder().title(title).child(&tv).build();
+    // Only the tags something looks up: a tag stays taken while its page closes, so reopening a
+    // tagged page quickly would be refused.
+    if tag == "webshare" || tag.starts_with("request-") || tag.starts_with("transfer-") {
+        page.set_tag(Some(tag));
+    }
+    (page, tl, sub)
 }
 
 /// Asks before doing something that can't be undone.
