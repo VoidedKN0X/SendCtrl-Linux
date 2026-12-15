@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.vknxworks.SendCtrl</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>SendCtrl</name>
+  <summary>Send files and text to nearby devices (LocalSend compatible)</summary>
+  <summary xml:lang="nl">Stuur bestanden en tekst naar apparaten in de buurt (werkt met LocalSend)</summary>
+  <summary xml:lang="fr">Envoyez des fichiers et du texte aux appareils à proximité (compatible LocalSend)</summary>
+  <summary xml:lang="de">Sende Dateien und Text an Geräte in der Nähe (kompatibel mit LocalSend)</summary>
+  <developer id="com.vknxworks">
+    <name>VKNXWorks</name>
+  </developer>
+  <description>
+    <p>SendCtrl sends files, folders, text and links to nearby devices, and receives them, over your own Wi-Fi. It speaks the LocalSend protocol, so it works with the official LocalSend apps on Android, iOS, Windows, macOS and Linux.</p>
+    <p>No account, no internet, no cloud: everything goes straight from one device to the other, encrypted. SendCtrl is not made by or affiliated with the LocalSend project.</p>
+    <ul>
+      <li>Send files, folders, text or the clipboard</li>
+      <li>Nearby devices found automatically</li>
+      <li>Accept every request, or save automatically from favourites</li>
+      <li>Progress with speed and time left</li>
+      <li>Receive history</li>
+      <li>PIN protection and checksums</li>
+      <li>Optional background mode</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.vknxworks.SendCtrl.desktop</launchable>
+  <url type="homepage">https://github.com/VoidedKN0X/SendCtrl-Linux</url>
+  <url type="bugtracker">https://github.com/VoidedKN0X/SendCtrl-Linux/issues</url>
+  <url type="vcs-browser">https://github.com/VoidedKN0X/SendCtrl-Linux</url>
+  <categories>
+    <category>Network</category>
+    <category>FileTransfer</category>
+  </categories>
+  <provides>
+    <binary>sendctrl</binary>
+  </provides>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>touch</control>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.0.3" date="2026-12-15">
+      <description>
+        <p>Works when installed from the Ctrl apk repository (in /usr) as well as with install.sh.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SendCtrl-Linux/releases/tag/v1.0.3</url>
+    </release>
+    <release version="1.0.2" date="2026-12-15">
+      <description>
+        <p>Full review: memory leaks fixed, lower idle battery use, smoother scrolling with the Android blur, text grows with the system text size, no keyboard popping up on page open, a "Run in the background" switch where the app can run in the background, translations and dates in your language, and many smaller look and stability fixes.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SendCtrl-Linux/releases/tag/v1.0.2</url>
+    </release>
+    <release version="1.0.1" date="2026-12-14">
+      <description>
+        <p>Screens line up with the Android app: content and top bars 20 px from both edges, no doubled top bar padding.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SendCtrl-Linux/releases/tag/v1.0.1</url>
+    </release>
+    <release version="1.0.0" date="2026-12-14">
+      <description>
+        <p>First release.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SendCtrl-Linux/releases/tag/v1.0.0</url>
+    </release>
+  </releases>
+</component>

@@ -8,7 +8,7 @@ sh scripts/build-phone.sh --release
 R=target/release-pkg/SendCtrl-Linux-$V-aarch64-alpine
 rm -rf "$R"; mkdir -p "$R"
 cp target/aarch64-unknown-linux-musl/release/sendctrl "$R/"
-cp data/com.vknxworks.SendCtrl.desktop data/icons/com.vknxworks.SendCtrl.png LICENSE "$R/"
+cp data/com.vknxworks.SendCtrl.desktop data/com.vknxworks.SendCtrl.metainfo.xml data/icons/com.vknxworks.SendCtrl.png LICENSE "$R/"
 cp scripts/install.sh "$R/install.sh"
 chmod +x "$R/install.sh" "$R/sendctrl"
 tar -czf "$R.tar.gz" -C target/release-pkg "$(basename "$R")"
