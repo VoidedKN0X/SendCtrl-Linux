@@ -47,6 +47,16 @@ English, Dutch, French and German, following the phone's language.
 
 ## Install
 
+**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
+
+```sh
+sudo apk add sendctrl
+```
+
+It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
+
+**Or by hand, from a release:**
+
 On the phone:
 
 ```
