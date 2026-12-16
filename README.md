@@ -8,6 +8,10 @@ A native Rust + GTK4/libadwaita app for postmarketOS / Alpine with Phosh, built 
 
 SendCtrl is not made by or affiliated with the LocalSend project.
 
+## Screenshots
+
+<p><img src="data/screenshots/1-send.png" width="200" alt="Send files, folders and text to nearby devices"> <img src="data/screenshots/2-receiving.png" width="200" alt="Receiving files"> <img src="data/screenshots/3-sending.png" width="200" alt="Sending files"></p>
+
 ## Features
 
 **Receive**

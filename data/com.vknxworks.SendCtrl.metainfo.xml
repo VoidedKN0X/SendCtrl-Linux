@@ -25,6 +25,20 @@
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.SendCtrl.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Send files, folders and text to nearby devices</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SendCtrl-Linux/main/data/screenshots/1-send.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Receiving files</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SendCtrl-Linux/main/data/screenshots/2-receiving.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Sending files</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SendCtrl-Linux/main/data/screenshots/3-sending.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/VoidedKN0X/SendCtrl-Linux</url>
   <url type="bugtracker">https://github.com/VoidedKN0X/SendCtrl-Linux/issues</url>
   <url type="vcs-browser">https://github.com/VoidedKN0X/SendCtrl-Linux</url>
