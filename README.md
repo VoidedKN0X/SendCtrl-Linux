@@ -47,7 +47,7 @@ SendCtrl is not made by or affiliated with the LocalSend project.
 
 **Settings**: device name, model and type, port, encryption, multicast address, discovery timeout, receive on/off, quick save, PIN, destination folder, save to history, verify checksums, auto finish, create checksums, background mode, "Open with" entry, app lock (PIN with PBKDF2 and fingerprint through fprintd, lock again after a time you choose), theme (System, Light, Dark, Black), colour from wallpaper (the phone's accent colour), reduce transparency.
 
-**Privacy**: no analytics, no tracking, no internet. SendCtrl only talks to devices on your network. The certificate's private key and the receive PIN are stored encrypted with a key kept in the keyring (gnome-keyring); the app lock's PIN is never stored.
+**Privacy**: no analytics, no tracking, no internet. SendCtrl only talks to devices on your network. The certificate's private key, the receive PIN and the receive history (who sent what, and the messages' text) are stored encrypted with a key kept in the keyring (gnome-keyring), as in the Android app; without a keyring the history is a plain file only you can read. The app lock's PIN is never stored.
 
 English, Dutch, French and German, following the phone's language.
 

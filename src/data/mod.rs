@@ -4,6 +4,7 @@ pub mod integration;
 pub mod keys;
 pub mod lock;
 pub mod prefs;
+pub mod sealed;
 
 /// Writes `bytes` to `path` readable by you only (0600): settings, history and keys stay private.
 pub fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
