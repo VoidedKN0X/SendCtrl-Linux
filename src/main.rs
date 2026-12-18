@@ -65,6 +65,12 @@ fn action(app: &adw::Application, name: &str, f: impl Fn(&ui::window::Window, St
 }
 
 fn startup(app: &adw::Application) {
+    // The phone locks its screen or goes to sleep: SendCtrl locks with it.
+    data::guard::on_screen_lock(|| {
+        if data::lock::enabled() && data::lock::is_open() {
+            ui::lock::lock_now();
+        }
+    });
     app::set(app);
     let p = data::prefs::load();
     if let Some(display) = gtk::gdk::Display::default() {
@@ -207,7 +213,17 @@ fn main() -> glib::ExitCode {
     if let Some(i) = args.iter().position(|a| a == "--headless") {
         std::process::exit(headless::run(&args[i + 1..]));
     }
+    data::guard::harden_process();
     let _ = rt::rt();
+    // The app lock's state in the keyring and in the app's files are brought in line, off the start
+    // path (it asks the keyring). A lock that was taken off by deleting a file comes back on.
+    std::thread::spawn(|| {
+        if data::lock::reconcile() {
+            gtk::glib::MainContext::default().invoke(|| {
+                ui::lock::on_foreground();
+            });
+        }
+    });
     gio::resources_register_include!("sendctrl.gresource").expect("bundled resources");
     let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_OPEN).build();
     app.connect_startup(startup);

@@ -122,3 +122,5 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 /* What scrolls under the floating bar is blurred on the page background (Haze's backgroundColor),
    so a see-through page never shows through sharp (blurbar.rs). */
 .ctrl-blur-source { background-color: var(--window-bg-color); }
+/* Messages above the floating tab bar. */
+toastoverlay.above-bar > toast { margin-bottom: 76px; }

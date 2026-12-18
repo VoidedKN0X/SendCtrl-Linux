@@ -142,9 +142,19 @@ impl Window {
     pub fn visible(&self) -> bool {
         self.0.win.is_visible()
     }
+    /// Messages sit above the floating tab bar while the tabs show, not on it.
+    fn lift_toasts(&self) {
+        if self.0.nav.visible_page().and_then(|p| p.tag()).is_some_and(|t| t == "home") {
+            self.0.toasts.add_css_class("above-bar");
+        } else {
+            self.0.toasts.remove_css_class("above-bar");
+        }
+    }
     pub fn toast(&self, text: &str) {
-        let toast = adw::Toast::new(text);
+        // Plain text: a "&" or "<" in it isn't markup (the message stayed empty).
+        let toast = adw::Toast::builder().title(text).use_markup(false).build();
         toast.set_timeout(3);
+        self.lift_toasts();
         self.0.toasts.add_toast(toast);
     }
 
