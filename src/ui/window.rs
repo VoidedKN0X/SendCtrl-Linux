@@ -64,9 +64,6 @@ impl Window {
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
         let win = adw::ApplicationWindow::builder().application(app).title("SendCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
-        if crate::test_mode() {
-            win.add_css_class("devel");
-        }
         let this = Self(Rc::new(Inner {
             app: app.clone(),
             win,
