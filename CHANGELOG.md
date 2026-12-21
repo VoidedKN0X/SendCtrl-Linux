@@ -1,0 +1,37 @@
+# Changelog
+
+What changed in each release of SendCtrl for Linux, newest first. Every release on the [Releases page](https://github.com/VoidedKN0X/SendCtrl-Linux/releases) has the same notes, with the download and its SHA-256.
+
+This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SendCtrl.metainfo.xml`), which is what GNOME Software shows.
+
+## v1.0.7 (2026-12-18)
+
+The app lock is harder to get around: it stays on when its settings file is removed, the wait after wrong PINs survives a restart, the app locks when the phone's screen locks, and Forgot PIN asks for the phone's password first. Messages appear above the tab bar.
+
+## v1.0.6 (2026-12-16)
+
+Privacy and polish: data the app keeps (history, recents, saved forecasts and similar) is now encrypted at rest with a key in your keyring; GalleryCtrl no longer leaves thumbnails of vaulted or deleted photos behind; lower idle CPU in SkyCtrl; layout fixes found in the final review.
+
+## v1.0.5 (2026-12-15)
+
+The floating tab bar sits lower: 12 px above the bottom edge instead of higher up, with lists, mini player, buttons and toasts moved along.
+
+## v1.0.4 (2026-12-15)
+
+Discovery works again when SendCtrl starts before Wi-Fi is up or the network changes: it now notices new interfaces and announces itself again. Mobile-data interfaces are left out.
+
+## v1.0.3 (2026-12-15)
+
+Works when installed from the Ctrl apk repository (in /usr) as well as with install.sh.
+
+## v1.0.2 (2026-12-15)
+
+Full review: memory leaks fixed, lower idle battery use, smoother scrolling with the Android blur, text grows with the system text size, no keyboard popping up on page open, a "Run in the background" switch where the app can run in the background, translations and dates in your language, and many smaller look and stability fixes.
+
+## v1.0.1 (2026-12-14)
+
+Screens line up with the Android app: content and top bars 20 px from both edges, no doubled top bar padding.
+
+## v1.0.0 (2026-12-14)
+
+First release.
