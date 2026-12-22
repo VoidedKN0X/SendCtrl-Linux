@@ -18,6 +18,7 @@ macro_rules! hook {
     }};
 }
 
+mod plain;
 mod app;
 mod data;
 #[cfg(feature = "testhooks")]

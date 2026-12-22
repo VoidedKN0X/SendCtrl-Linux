@@ -355,7 +355,7 @@ impl Engine {
                     *self.server_task.lock().unwrap() = Some(t);
                     self.emit(Event::Server { running: true, error: None });
                 }
-                Err(e) => self.emit(Event::Server { running: false, error: Some(e.to_string()) }),
+                Err(e) => self.emit(Event::Server { running: false, error: Some(crate::plain::cause(&e.to_string())) }),
             }
         } else {
             self.emit(Event::Server { running: false, error: None });

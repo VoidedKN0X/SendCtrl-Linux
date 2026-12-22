@@ -182,7 +182,7 @@ async fn run(e: Arc<Engine>, id: String, to: Device, items: Vec<Item>, mut cance
     let expected = (to.https && is_cert_fingerprint(&to.fingerprint)).then(|| to.fingerprint.clone());
     let client = match super::tls::http_client(&e.identity, expected, None) {
         Ok(c) => c,
-        Err(err) => return end(&mut t, TransferState::Failed, Some(err.to_string())),
+        Err(err) => return end(&mut t, TransferState::Failed, Some(crate::plain::cause(&err.to_string()))),
     };
     let scheme = if to.https { "https" } else { "http" };
     let host = if to.ip.contains(':') { format!("[{}]", to.ip) } else { to.ip.clone() };
@@ -217,12 +217,12 @@ async fn run(e: Arc<Engine>, id: String, to: Device, items: Vec<Item>, mut cance
                 if v1 {
                     match res.json::<HashMap<String, String>>().await {
                         Ok(tok) => break (String::new(), tok),
-                        Err(err) => return end(&mut t, TransferState::Failed, Some(err.to_string())),
+                        Err(err) => return end(&mut t, TransferState::Failed, Some(crate::plain::cause(&err.to_string()))),
                     }
                 }
                 match res.json::<PrepareUploadResponse>().await {
                     Ok(r) => break (r.session_id, r.files),
-                    Err(err) => return end(&mut t, TransferState::Failed, Some(err.to_string())),
+                    Err(err) => return end(&mut t, TransferState::Failed, Some(crate::plain::cause(&err.to_string()))),
                 }
             }
             // Nothing to transfer: a message was shown, or nothing was wanted.
@@ -370,11 +370,6 @@ fn enc(s: &str) -> String {
 }
 
 fn describe(err: &reqwest::Error) -> String {
-    let mut s = err.to_string();
-    let mut src: Option<&dyn std::error::Error> = std::error::Error::source(err);
-    while let Some(e) = src {
-        s = format!("{s}: {e}");
-        src = e.source();
-    }
-    s
+    // In plain words: never the library's own text with the other device's address in it.
+    crate::plain::error(err)
 }

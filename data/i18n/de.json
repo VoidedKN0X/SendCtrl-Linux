@@ -264,5 +264,14 @@
 "Ask senders for a PIN?": "Absender nach einer PIN fragen?",
 "Anyone on the same network can send you a request. With a receive PIN, only people you gave it to can. You can change this in Settings at any time.": "Jeder im selben Netzwerk kann dir eine Anfrage senden. Mit einer Empfangs-PIN können das nur Personen, denen du sie gegeben hast. Du kannst das jederzeit in den Einstellungen ändern.",
 "Not now": "Nicht jetzt",
-"Set a PIN": "PIN festlegen"
+"Set a PIN": "PIN festlegen",
+"No network connection": "Keine Netzwerkverbindung",
+"The connection was interrupted": "Die Verbindung wurde unterbrochen",
+"The file or folder doesn't exist": "Die Datei oder der Ordner existiert nicht",
+"No permission to read or write there": "Keine Berechtigung, dort zu lesen oder zu schreiben",
+"There's no space left": "Es ist kein Speicherplatz mehr frei",
+"The port is already in use": "Der Port wird bereits verwendet",
+"The other device refused the connection": "Das andere Gerät hat die Verbindung abgelehnt",
+"The other device didn't answer": "Das andere Gerät hat nicht geantwortet",
+"The other device's name wasn't found": "Der Name des anderen Geräts wurde nicht gefunden"
 }
