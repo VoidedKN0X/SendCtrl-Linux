@@ -4,6 +4,10 @@ What changed in each release of SendCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SendCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.9 (2026-12-22)
+
+Messages about a failed connection or a file that cannot be read or written no longer show the system's own text such as "Connection refused (os error 111)": they say what happened in plain words, in English, Dutch, French and German.
+
 ## v1.0.8 (2026-12-22)
 
 The Receive tab offers once to set a receive PIN, and Settings > Receive has a new switch, Visible only while Receive is open: with it on, other devices can only find this phone and send to it while the Receive tab is on screen (a running transfer is never cut off). Opening SendCtrl now uses about a quarter of the processor time it did, long messages wrap, and tapping the open tab goes back to the top.
