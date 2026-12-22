@@ -82,7 +82,7 @@ fn startup(app: &adw::Application) {
     // Test instances leave these alone, unless SENDCTRL_TEST_AUTOSTART says to (with a temp HOME).
     if !test_mode() || crate::hook!("SENDCTRL_TEST_AUTOSTART").is_ok() {
         data::integration::set_open_with(p.open_with);
-        data::prefs::set_autostart(p.background);
+        data::prefs::set_autostart(p.background && !p.visible_only_open);
     }
 
     // The engine runs from the start: receiving doesn't wait for the window.
@@ -100,7 +100,8 @@ fn startup(app: &adw::Application) {
     if data::lock::enabled() && !data::lock::is_open() {
         ui::lock::lock_screen(&win);
     }
-    if p.background {
+    // "Visible only while Receive is open" leaves nothing to do without a window.
+    if p.background && !p.visible_only_open {
         ui::settings::set_hold(app, true);
     }
 
@@ -146,7 +147,7 @@ fn activate(app: &adw::Application) {
     let Some(w) = ui::window::Window::current() else { return };
     if BACKGROUND.swap(false, Ordering::SeqCst) {
         // Started at login: only stays when "Run in the background" is on (not from a stale entry).
-        if !data::prefs::load().background {
+        if !data::prefs::load().background || data::prefs::load().visible_only_open {
             app.quit();
         }
         return;

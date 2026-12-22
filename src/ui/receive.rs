@@ -55,10 +55,14 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
             let err = w.i().server_error.borrow().clone();
             let text = if let Some(e) = err {
                 f("Couldn't listen on port {port}: {error}", &[("port", &c.port), ("error", &e)])
-            } else if !c.receive {
+            } else if !prefs::load().receive {
                 t("Receiving is off in Settings.").to_string()
+            } else if !c.receive {
+                t("Visible only while this screen is open.").to_string()
             } else if !w.i().multicast_ok.get() {
                 t("Not connected to a network. Others can't find this phone until it joins Wi-Fi or a hotspot.").to_string()
+            } else if prefs::load().visible_only_open {
+                format!("{} {}", t("Open LocalSend or SendCtrl on the other device, on the same network."), t("Visible only while this screen is open."))
             } else {
                 t("Open LocalSend or SendCtrl on the other device, on the same network.").to_string()
             };
@@ -77,6 +81,42 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
             }
             true
         });
+    }
+
+    // Once: the offer of a receive PIN (anyone on the same network can otherwise send a request).
+    {
+        let p = prefs::load();
+        if !p.pin_offer_done && !p.require_pin {
+            let card = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).margin_top(18).margin_start(16).margin_end(16).css_classes(["card", "pin-offer"]).build();
+            let title = gtk::Label::builder().label(t("Ask senders for a PIN?")).xalign(0.0).wrap(true).css_classes(["heading"]).build();
+            let body = gtk::Label::builder().label(t("Anyone on the same network can send you a request. With a receive PIN, only people you gave it to can. You can change this in Settings at any time.")).xalign(0.0).wrap(true).css_classes(["dim-label"]).build();
+            let buttons = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(8).homogeneous(true).build();
+            let later = gtk::Button::builder().label(t("Not now")).build();
+            let set = gtk::Button::builder().label(t("Set a PIN")).css_classes(["suggested-action"]).build();
+            buttons.append(&later);
+            buttons.append(&set);
+            card.append(&title);
+            card.append(&body);
+            card.append(&buttons);
+            col.append(&card);
+            let c2 = card.clone();
+            later.connect_clicked(move |_| {
+                prefs::update(|p| p.pin_offer_done = true);
+                c2.set_visible(false);
+            });
+            let (w, c2) = (win.clone(), card.clone());
+            set.connect_clicked(move |_| {
+                let (w2, c3) = (w.clone(), c2.clone());
+                crate::ui::settings::set_receive_pin(&w, move |ok| {
+                    if ok {
+                        prefs::update(|p| p.pin_offer_done = true);
+                        c3.set_visible(false);
+                        w2.changed(Changed::Prefs);
+                        w2.changed(Changed::Server);
+                    }
+                });
+            });
+        }
     }
 
     // Quick save

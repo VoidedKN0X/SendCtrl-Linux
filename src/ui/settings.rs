@@ -63,6 +63,18 @@ fn receive_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
         changed(&w);
     }));
     let w = win.clone();
+    g.add(&switch_row(t("Visible only while Receive is open"), Some(t("Other devices can find this phone and send to it only while the Receive tab is on screen. When off: whenever SendCtrl runs")), Some("view-reveal-symbolic"), p.visible_only_open, move |on| {
+        prefs::update(|p| p.visible_only_open = on);
+        // Background receiving has nothing to do while this is on: no autostart, no staying behind.
+        let p = prefs::load();
+        if !crate::test_mode() {
+            prefs::set_autostart(p.background && !on);
+        }
+        set_hold(w.app(), p.background && !on);
+        w.engine().set_config(prefs::engine_config(&p));
+        changed(&w);
+    }));
+    let w = win.clone();
     g.add(&choice_row(
         win.widget(),
         t("Quick save"),
@@ -269,7 +281,7 @@ fn background_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
     let w = win.clone();
     g.add(&switch_row(t("Run in the background"), Some(t("Keep receiving with the window closed, and start at login. Requests show as notifications with Accept and Decline. When off, SendCtrl only receives while it's open")), Some("folder-download-symbolic"), p.background, move |on| {
         prefs::update(|p| p.background = on);
-        set_hold(w.app(), on);
+        set_hold(w.app(), on && !prefs::load().visible_only_open);
     }));
     g.add(&switch_row(t("Show in \"Open with\" and share menus"), Some(t("Other apps and the file manager can send files with SendCtrl")), Some("document-send-symbolic"), integration::is_on() || p.open_with && crate::test_mode(), |on| {
         prefs::update(|p| p.open_with = on);

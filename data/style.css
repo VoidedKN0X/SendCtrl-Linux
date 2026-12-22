@@ -111,7 +111,7 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .ctrl-ring.off { background: transparent; }
 /* A few slow pulses when receiving starts, then still: an endless animation would redraw the window
    (and the blur under the tab bar) every frame for as long as Receive is open. */
-.ctrl-ring.pulse { animation: ctrl-pulse 2.4s ease-in-out 4; }
+.ctrl-ring.pulse { animation: ctrl-pulse 2.4s steps(10, end) 2; }
 @keyframes ctrl-pulse { 0% { background: alpha(var(--accent-bg-color), 0.06); } 50% { background: alpha(var(--accent-bg-color), 0.20); } 100% { background: alpha(var(--accent-bg-color), 0.06); } }
 .ctrl-alias { font-weight: 700; font-size: 22.5pt; letter-spacing: -0.9px; }
 .ctrl-message { background: var(--card-bg-color); border-radius: 28px; padding: 18px; font-size: 12pt; }
@@ -124,3 +124,5 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .ctrl-blur-source { background-color: var(--window-bg-color); }
 /* Messages above the floating tab bar. */
 toastoverlay.above-bar > toast { margin-bottom: 76px; }
+.pin-offer { padding: 16px; }
+.pin-offer button { min-height: 44px; border-radius: 22px; }

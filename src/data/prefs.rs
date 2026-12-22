@@ -43,6 +43,10 @@ pub struct Prefs {
     pub receive: bool,
     /// "off", "favorites" or "on".
     pub quick_save: String,
+    /// Listen and answer other devices' searches only while the Receive tab is on screen.
+    pub visible_only_open: bool,
+    /// The one-time offer of a receive PIN on the Receive tab was answered (either way).
+    pub pin_offer_done: bool,
     pub require_pin: bool,
     /// The receive PIN, encrypted with the keyring's data key.
     pub pin_sealed: String,
@@ -121,6 +125,8 @@ impl Default for Prefs {
             discovery_timeout_ms: 500,
             receive: true,
             quick_save: "off".into(),
+            visible_only_open: false,
+            pin_offer_done: false,
             require_pin: false,
             pin_sealed: String::new(),
             destination: default_destination().display().to_string(),
@@ -198,7 +204,7 @@ pub fn save(p: &Prefs) {
         e.set_config(engine_config(p));
     }
     if !crate::test_mode() {
-        set_autostart(p.background);
+        set_autostart(p.background && !p.visible_only_open);
         crate::data::integration::set_open_with(p.open_with);
     }
 }
@@ -224,6 +230,18 @@ fn env_u16(name: &str) -> Option<u16> {
 /// What the engine needs. Test instances (SENDCTRL_TEST=1) take their port, alias and multicast
 /// port from SENDCTRL_TEST_PORT / _ALIAS / _MCAST_PORT and stay on 127.0.0.1, unless
 /// SENDCTRL_TEST_NETNS=1 says they run in a private network namespace.
+/// The Receive tab is on screen right now (kept by the window; background runs have none).
+static RECEIVE_OPEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn receive_open() -> bool {
+    RECEIVE_OPEN.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// Returns true when this changed it.
+pub fn set_receive_open(open: bool) -> bool {
+    RECEIVE_OPEN.swap(open, std::sync::atomic::Ordering::SeqCst) != open
+}
+
 pub fn engine_config(p: &Prefs) -> net::Config {
     let test = crate::test_mode();
     let pin = if p.require_pin { Some(crate::data::keys::decrypt_secret(&p.pin_sealed)).filter(|s| !s.is_empty()) } else { None };
@@ -247,7 +265,7 @@ pub fn engine_config(p: &Prefs) -> net::Config {
         create_checksums: p.create_checksums,
         save_history: p.save_history,
         timeout_ms: p.discovery_timeout_ms,
-        receive: p.receive,
+        receive: p.receive && (!p.visible_only_open || receive_open()),
         loopback_only: false,
         test_peer_port: None,
     };

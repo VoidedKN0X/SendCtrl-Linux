@@ -191,5 +191,12 @@
  "{n} items shared · plain HTTP, as browsers don't accept this phone's certificate": "{n} Elemente geteilt · einfaches HTTP, weil Browser das Zertifikat dieses Telefons nicht akzeptieren",
  "{time} left": "noch {time}",
  "postmarketOS' firewall only opens 53317. To receive on {port}, run: sudo sendctrl-firewall open {port}": "Die Firewall von postmarketOS öffnet nur 53317. Um auf {port} zu empfangen, führe aus: sudo sendctrl-firewall open {port}",
- "postmarketOS opens port 53317 (UDP and TCP) for LocalSend. A different port needs: sudo sendctrl-firewall open PORT": "postmarketOS öffnet Port 53317 (UDP und TCP) für LocalSend. Ein anderer Port braucht: sudo sendctrl-firewall open PORT"
+ "postmarketOS opens port 53317 (UDP and TCP) for LocalSend. A different port needs: sudo sendctrl-firewall open PORT": "postmarketOS öffnet Port 53317 (UDP und TCP) für LocalSend. Ein anderer Port braucht: sudo sendctrl-firewall open PORT",
+ "Visible only while Receive is open": "Nur sichtbar, solange Empfangen geöffnet ist",
+ "Other devices can find this phone and send to it only while the Receive tab is on screen. When off: whenever SendCtrl runs": "Andere Geräte können dieses Telefon nur finden und ihm etwas senden, solange der Tab Empfangen auf dem Bildschirm ist. Aus: immer wenn SendCtrl läuft",
+ "Visible only while this screen is open.": "Nur sichtbar, solange dieser Bildschirm geöffnet ist.",
+ "Ask senders for a PIN?": "Absender nach einer PIN fragen?",
+ "Anyone on the same network can send you a request. With a receive PIN, only people you gave it to can. You can change this in Settings at any time.": "Jeder im selben Netzwerk kann dir eine Anfrage senden. Mit einer Empfangs-PIN können das nur Personen, denen du sie gegeben hast. Du kannst das jederzeit in den Einstellungen ändern.",
+ "Not now": "Nicht jetzt",
+ "Set a PIN": "PIN festlegen"
 }

@@ -22,7 +22,11 @@ SendCtrl is not made by or affiliated with the LocalSend project.
 - Folders arrive with their folder structure; a name that's taken gets " (1)", " (2)", …
 - Progress with percentage, speed, time left and every file's state; cancel at any time
 - Receive history: open a file, show it in its folder, copy a message, delete the entry (and the file if you want), clear the history
-- PIN protection: senders must enter a PIN you choose (3 wrong tries per device, then refused)
+- PIN protection: senders must enter a PIN you choose (3 wrong tries per device, then refused); the
+  Receive tab offers it once
+- *Visible only while Receive is open* (Settings > Receive, off by default): SendCtrl then listens and
+  answers other devices' searches only while the Receive tab is on screen; a transfer that is running
+  is never cut off by leaving it
 - SHA-256 checksums from the sender are checked (protocol 2.2); file dates are kept
 - Files go to Downloads/SendCtrl by default (your XDG download folder), or any folder you pick
 - Run in the background (optional): SendCtrl keeps listening with the window closed and starts at login; requests show as notifications with Accept and Decline, received files and messages as notifications too

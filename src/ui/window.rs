@@ -84,7 +84,9 @@ impl Window {
         }));
         // In background mode, closing the window keeps SendCtrl receiving.
         this.0.win.connect_close_request(|w| {
-            if crate::data::prefs::load().background {
+            let p = crate::data::prefs::load();
+            // Nothing to keep receiving for when this phone is only visible while Receive is open.
+            if p.background && !p.visible_only_open {
                 w.set_visible(false);
                 crate::ui::lock::on_background();
                 glib::Propagation::Stop
@@ -100,6 +102,9 @@ impl Window {
                 }
             } else {
                 crate::ui::lock::on_background();
+            }
+            if let Some(me) = Window::current() {
+                me.sync_receive_open();
             }
         });
         crate::ui::release::watch(&this.0.win, &this.0.nav);
@@ -148,8 +153,10 @@ impl Window {
         }
     }
     pub fn toast(&self, text: &str) {
-        // Plain text: a "&" or "<" in it isn't markup (the message stayed empty).
-        let toast = adw::Toast::builder().title(text).use_markup(false).build();
+        // A long text wraps instead of being cut off at the edge of the message.
+        let toast = adw::Toast::new("");
+        let label = gtk::Label::builder().label(text).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(34).justify(gtk::Justification::Center).build();
+        toast.set_custom_title(Some(&label));
         toast.set_timeout(3);
         self.lift_toasts();
         self.0.toasts.add_toast(toast);
@@ -269,11 +276,29 @@ impl Window {
         }
     }
 
+    /// "Visible only while Receive is open": tells the engine whether the Receive tab is on screen
+    /// (this window in front with that tab chosen; pages opened from it count). While something is being
+    /// received or a request waits for an answer it counts as open, so leaving the tab never cuts
+    /// a transfer off; it is looked at again when that ends.
+    pub fn sync_receive_open(&self) {
+        let p = crate::data::prefs::load();
+        let showing = self.0.win.is_active() && self.0.win.is_visible() && home::on_receive_tab();
+        let busy = self.0.transfers.borrow().values().any(|t| t.incoming && !t.state.ended()) || !self.0.pending_requests.borrow().is_empty();
+        let open = showing || (busy && crate::data::prefs::receive_open());
+        if crate::data::prefs::set_receive_open(open) && p.visible_only_open {
+            self.engine().set_config(crate::data::prefs::engine_config(&p));
+        }
+    }
+
     fn transfer_update(&self, tr: Transfer) {
         let id = tr.id.clone();
         let ended = tr.state.ended();
         let was_ended = self.0.transfers.borrow().get(&id).is_some_and(|o| o.state.ended());
         self.0.transfers.borrow_mut().insert(id.clone(), tr.clone());
+        if ended && !was_ended && tr.incoming {
+            let me = self.clone();
+            glib::idle_add_local_once(move || me.sync_receive_open());
+        }
         self.changed(Changed::Transfer(id.clone()));
         if !tr.incoming || was_ended {
             if ended && !was_ended && !tr.incoming && !self.0.win.is_active() {
