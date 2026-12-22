@@ -4,6 +4,10 @@ What changed in each release of SendCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SendCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.8 (2026-12-22)
+
+The Receive tab offers once to set a receive PIN, and Settings > Receive has a new switch, Visible only while Receive is open: with it on, other devices can only find this phone and send to it while the Receive tab is on screen (a running transfer is never cut off). Opening SendCtrl now uses about a quarter of the processor time it did, long messages wrap, and tapping the open tab goes back to the top.
+
 ## v1.0.7 (2026-12-18)
 
 The app lock is harder to get around: it stays on when its settings file is removed, the wait after wrong PINs survives a restart, the app locks when the phone's screen locks, and Forgot PIN asks for the phone's password first. Messages appear above the tab bar.
