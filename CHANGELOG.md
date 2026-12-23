@@ -4,6 +4,10 @@ What changed in each release of SendCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SendCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.10 (2026-12-23)
+
+Forgot PIN? now clears the receive history before the app lock goes off, and finishes a reset that was interrupted. The pages fit in French with large text, sizes use a comma in Dutch, French and German, and starting uses less processor time.
+
 ## v1.0.9 (2026-12-22)
 
 Messages about a failed connection or a file that cannot be read or written no longer show the system's own text such as "Connection refused (os error 111)": they say what happened in plain words, in English, Dutch, French and German.
