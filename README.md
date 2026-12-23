@@ -71,8 +71,8 @@ On the phone:
 
 ```
 sudo apk add gtk4.0 libadwaita gnome-keyring
-tar xzf SendCtrl-Linux-1.0.0-aarch64-alpine.tar.gz
-cd SendCtrl-Linux-1.0.0-aarch64-alpine
+tar xzf SendCtrl-Linux-<version>-aarch64-alpine.tar.gz
+cd SendCtrl-Linux-<version>-aarch64-alpine
 sh install.sh
 ```
 

@@ -13,15 +13,42 @@
   </developer>
   <description>
     <p>SendCtrl sends files, folders, text and links to nearby devices, and receives them, over your own Wi-Fi. It speaks the LocalSend protocol, so it works with the official LocalSend apps on Android, iOS, Windows, macOS and Linux.</p>
+    <p xml:lang="nl">SendCtrl stuurt bestanden, mappen, tekst en links naar apparaten in de buurt, en ontvangt ze, over je eigen wifi. Het gebruikt het LocalSend-protocol en werkt dus met de officiële LocalSend-apps op Android, iOS, Windows, macOS en Linux.</p>
+    <p xml:lang="fr">SendCtrl envoie des fichiers, dossiers, textes et liens aux appareils proches, et les reçoit, par votre propre Wi-Fi. Il utilise le protocole LocalSend et fonctionne donc avec les apps LocalSend officielles sur Android, iOS, Windows, macOS et Linux.</p>
+    <p xml:lang="de">SendCtrl sendet Dateien, Ordner, Text und Links an Geräte in der Nähe und empfängt sie, über dein eigenes WLAN. Es nutzt das LocalSend-Protokoll und funktioniert daher mit den offiziellen LocalSend-Apps für Android, iOS, Windows, macOS und Linux.</p>
     <p>No account, no internet, no cloud: everything goes straight from one device to the other, encrypted. SendCtrl is not made by or affiliated with the LocalSend project.</p>
+    <p xml:lang="nl">Geen account, geen internet, geen cloud: alles gaat versleuteld rechtstreeks van het ene apparaat naar het andere. SendCtrl is niet gemaakt door of verbonden aan het LocalSend-project.</p>
+    <p xml:lang="fr">Ni compte, ni internet, ni cloud : tout va directement d'un appareil à l'autre, chiffré. SendCtrl n'est ni créé par le projet LocalSend ni affilié à lui.</p>
+    <p xml:lang="de">Kein Konto, kein Internet, keine Cloud: Alles geht verschlüsselt direkt von einem Gerät zum anderen. SendCtrl stammt nicht vom LocalSend-Projekt und ist nicht mit ihm verbunden.</p>
     <ul>
       <li>Send files, folders, text or the clipboard</li>
+      <li xml:lang="nl">Bestanden, mappen, tekst of het klembord versturen</li>
+      <li xml:lang="fr">Envoi de fichiers, de dossiers, de texte ou du presse-papiers</li>
+      <li xml:lang="de">Dateien, Ordner, Text oder die Zwischenablage senden</li>
       <li>Nearby devices found automatically</li>
+      <li xml:lang="nl">Apparaten in de buurt worden vanzelf gevonden</li>
+      <li xml:lang="fr">Appareils proches trouvés automatiquement</li>
+      <li xml:lang="de">Geräte in der Nähe werden automatisch gefunden</li>
       <li>Accept every request, or save automatically from favourites</li>
+      <li xml:lang="nl">Elk verzoek zelf aanvaarden, of automatisch bewaren van favorieten</li>
+      <li xml:lang="fr">Acceptation de chaque demande, ou enregistrement automatique depuis les favoris</li>
+      <li xml:lang="de">Jede Anfrage annehmen oder von Favoriten automatisch speichern</li>
       <li>Progress with speed and time left</li>
+      <li xml:lang="nl">Voortgang met snelheid en resterende tijd</li>
+      <li xml:lang="fr">Progression avec vitesse et temps restant</li>
+      <li xml:lang="de">Fortschritt mit Geschwindigkeit und Restzeit</li>
       <li>Receive history</li>
+      <li xml:lang="nl">Geschiedenis van wat je ontving</li>
+      <li xml:lang="fr">Historique des réceptions</li>
+      <li xml:lang="de">Empfangsverlauf</li>
       <li>PIN protection and checksums</li>
+      <li xml:lang="nl">Beveiliging met pincode en controlesommen</li>
+      <li xml:lang="fr">Protection par code PIN et sommes de contrôle</li>
+      <li xml:lang="de">PIN-Schutz und Prüfsummen</li>
       <li>Optional background mode</li>
+      <li xml:lang="nl">Desgewenst actief op de achtergrond</li>
+      <li xml:lang="fr">Mode arrière-plan facultatif</li>
+      <li xml:lang="de">Optionaler Hintergrundmodus</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.SendCtrl.desktop</launchable>
