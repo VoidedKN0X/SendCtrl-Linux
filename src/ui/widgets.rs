@@ -119,7 +119,7 @@ pub fn back_bar(title: &str, subtitle: Option<&str>, actions: &[&gtk::Widget]) -
     hb.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
     let back = gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["square-button"]).valign(gtk::Align::Center).action_name("navigation.pop").build();
     hb.pack_start(&back);
-    let tl = gtk::Label::builder().label(title).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).build();
+    let tl = gtk::Label::builder().label(title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).build();
     let sl = gtk::Label::builder().label(subtitle.unwrap_or("")).visible(subtitle.is_some_and(|s| !s.is_empty())).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-sub"]).build();
     let tb = gtk::Box::new(gtk::Orientation::Vertical, 0);
     tb.set_valign(gtk::Align::Center);
@@ -166,7 +166,14 @@ pub fn confirm(parent: &impl IsA<gtk::Widget>, title: &str, body: Option<&str>, 
 }
 
 pub fn bytes(n: u64) -> String {
-    gtk::glib::format_size(n).to_string()
+    // GLib follows the C library here, which has no comma for our languages on the phone.
+    let s = gtk::glib::format_size(n).to_string();
+    match crate::i18n::language() {
+        "fr" => s.replace('.', ",").replace("bytes", "octets"),
+        "nl" => s.replace('.', ","),
+        "de" => s.replace('.', ",").replace("bytes", "Bytes"),
+        _ => s,
+    }
 }
 
 /// "12 Dec, 14:03" or "14:03" today.
@@ -286,4 +293,13 @@ pub fn activates(row: &adw::ActionRow, w: &impl IsA<gtk::Widget>) {
             w.activate();
         }
     });
+}
+
+/// A long button name takes a second line instead of making its page wider than the screen (large text).
+pub fn wrap_name(b: &impl IsA<gtk::Button>) {
+    if let Some(l) = b.child().and_downcast::<gtk::Label>() {
+        l.set_wrap(true);
+        l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        l.set_justify(gtk::Justification::Center);
+    }
 }

@@ -198,5 +198,8 @@
  "Ask senders for a PIN?": "Demander un code PIN aux expéditeurs ?",
  "Anyone on the same network can send you a request. With a receive PIN, only people you gave it to can. You can change this in Settings at any time.": "Toute personne sur le même réseau peut vous envoyer une demande. Avec un code PIN de réception, seules les personnes à qui vous l'avez donné le peuvent. Vous pouvez changer cela à tout moment dans les Paramètres.",
  "Not now": "Pas maintenant",
- "Set a PIN": "Définir un code PIN"
+ "Set a PIN": "Définir un code PIN",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Impossible de tout supprimer : le verrouillage reste donc activé. Réessayez.",
+"At least {a0} digits, different from your phone's PIN. If you forget it, you can still turn the lock off, but the receive history is deleted then.": "Au moins {a0} chiffres, différent du code PIN du téléphone. Si vous l'oubliez, vous pouvez encore désactiver le verrouillage, mais l'historique de réception est alors supprimé.",
+"The PIN can't be recovered. SendCtrl will turn the app lock off and clear the receive history; the received files stay where they are. If your phone has a screen lock, you'll confirm with it first.": "Le code PIN ne peut pas être récupéré. SendCtrl désactivera le verrouillage et effacera l'historique de réception ; les fichiers reçus restent où ils sont. Si votre téléphone a un verrouillage d'écran, vous confirmerez d'abord avec celui-ci."
 }

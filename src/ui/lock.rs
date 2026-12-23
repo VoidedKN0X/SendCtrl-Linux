@@ -370,7 +370,7 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
     crate::ui::widgets::confirm(
         win.widget(),
         t("Forgot your PIN?"),
-        Some(t("The PIN can't be recovered. SendCtrl will turn the app lock off and clear the receive history; the received files stay where they are. If your phone has a fingerprint set up, you'll confirm with it first.")),
+        Some(t("The PIN can't be recovered. SendCtrl will turn the app lock off and clear the receive history; the received files stay where they are. If your phone has a screen lock, you'll confirm with it first.")),
         t("Turn off and clear history"),
         true,
         move || {
@@ -381,19 +381,16 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
                     p.set_message(t("Couldn't confirm it's you"), true);
                     return;
                 }
-                forget_everything();
+                if !crate::data::reset::run() {
+                    p.set_message(t("Couldn't delete everything, so the app lock stays on. Try again."), true);
+                    return;
+                }
                 SHOWN.with(|s| s.set(false));
                 win.nav().pop_to_tag("home");
                 win.changed(crate::ui::window::Changed::History);
             });
         },
     );
-}
-
-/// "Forgot PIN?": turn the lock off and forget the history.
-pub fn forget_everything() {
-    crate::data::history::clear();
-    lock::disable();
 }
 
 // ---------------------------------------------------------------- PIN screens
@@ -409,7 +406,7 @@ pub enum Request {
 /// confirm it to turn the lock off. `done` runs after success.
 pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     let (title, intro) = match req {
-        Request::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN.", &[("a0", &lock::PIN_MIN)])),
+        Request::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN. If you forget it, you can still turn the lock off, but the receive history is deleted then.", &[("a0", &lock::PIN_MIN)])),
         Request::Change => (t("Change app PIN"), f("At least {a0} digits, different from your phone's PIN.", &[("a0", &lock::PIN_MIN)])),
         Request::Disable => (t("Turn off app lock"), t("Enter your app PIN to turn the lock off.").to_string()),
     };

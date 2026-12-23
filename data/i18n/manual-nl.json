@@ -198,5 +198,8 @@
  "Ask senders for a PIN?": "Afzenders om een pincode vragen?",
  "Anyone on the same network can send you a request. With a receive PIN, only people you gave it to can. You can change this in Settings at any time.": "Iedereen op hetzelfde netwerk kan je een verzoek sturen. Met een ontvangstpincode kunnen alleen mensen aan wie je die gaf dat. Je kunt dit altijd wijzigen in Instellingen.",
  "Not now": "Niet nu",
- "Set a PIN": "Pincode instellen"
+ "Set a PIN": "Pincode instellen",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw.",
+"At least {a0} digits, different from your phone's PIN. If you forget it, you can still turn the lock off, but the receive history is deleted then.": "Minstens {a0} cijfers, anders dan de pincode van je telefoon. Als je ze vergeet, kun je de vergrendeling nog uitzetten, maar dan wordt de ontvangstgeschiedenis gewist.",
+"The PIN can't be recovered. SendCtrl will turn the app lock off and clear the receive history; the received files stay where they are. If your phone has a screen lock, you'll confirm with it first.": "De pincode kan niet hersteld worden. SendCtrl zet de app-vergrendeling uit en wist de ontvangstgeschiedenis; de ontvangen bestanden blijven waar ze zijn. Als je telefoon een schermvergrendeling heeft, bevestig je eerst daarmee."
 }

@@ -93,6 +93,8 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
             let buttons = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(8).homogeneous(true).build();
             let later = gtk::Button::builder().label(t("Not now")).build();
             let set = gtk::Button::builder().label(t("Set a PIN")).css_classes(["suggested-action"]).build();
+            crate::ui::widgets::wrap_name(&later);
+            crate::ui::widgets::wrap_name(&set);
             buttons.append(&later);
             buttons.append(&set);
             card.append(&title);

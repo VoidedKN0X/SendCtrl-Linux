@@ -273,5 +273,8 @@
 "The port is already in use": "De poort is al in gebruik",
 "The other device refused the connection": "Het andere apparaat weigerde de verbinding",
 "The other device didn't answer": "Het andere apparaat antwoordde niet",
-"The other device's name wasn't found": "De naam van het andere apparaat werd niet gevonden"
+"The other device's name wasn't found": "De naam van het andere apparaat werd niet gevonden",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw.",
+"At least {a0} digits, different from your phone's PIN. If you forget it, you can still turn the lock off, but the receive history is deleted then.": "Minstens {a0} cijfers, anders dan de pincode van je telefoon. Als je ze vergeet, kun je de vergrendeling nog uitzetten, maar dan wordt de ontvangstgeschiedenis gewist.",
+"The PIN can't be recovered. SendCtrl will turn the app lock off and clear the receive history; the received files stay where they are. If your phone has a screen lock, you'll confirm with it first.": "De pincode kan niet hersteld worden. SendCtrl zet de app-vergrendeling uit en wist de ontvangstgeschiedenis; de ontvangen bestanden blijven waar ze zijn. Als je telefoon een schermvergrendeling heeft, bevestig je eerst daarmee."
 }

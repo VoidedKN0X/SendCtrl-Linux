@@ -273,5 +273,8 @@
 "The port is already in use": "Le port est déjà utilisé",
 "The other device refused the connection": "L'autre appareil a refusé la connexion",
 "The other device didn't answer": "L'autre appareil n'a pas répondu",
-"The other device's name wasn't found": "Le nom de l'autre appareil est introuvable"
+"The other device's name wasn't found": "Le nom de l'autre appareil est introuvable",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Impossible de tout supprimer : le verrouillage reste donc activé. Réessayez.",
+"At least {a0} digits, different from your phone's PIN. If you forget it, you can still turn the lock off, but the receive history is deleted then.": "Au moins {a0} chiffres, différent du code PIN du téléphone. Si vous l'oubliez, vous pouvez encore désactiver le verrouillage, mais l'historique de réception est alors supprimé.",
+"The PIN can't be recovered. SendCtrl will turn the app lock off and clear the receive history; the received files stay where they are. If your phone has a screen lock, you'll confirm with it first.": "Le code PIN ne peut pas être récupéré. SendCtrl désactivera le verrouillage et effacera l'historique de réception ; les fichiers reçus restent où ils sont. Si votre téléphone a un verrouillage d'écran, vous confirmerez d'abord avec celui-ci."
 }

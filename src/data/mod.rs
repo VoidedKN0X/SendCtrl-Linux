@@ -5,6 +5,7 @@ pub mod guard;
 pub mod keys;
 pub mod lock;
 pub mod prefs;
+pub mod reset;
 pub mod sealed;
 
 /// Writes `bytes` to `path` readable by you only (0600): settings, history and keys stay private.

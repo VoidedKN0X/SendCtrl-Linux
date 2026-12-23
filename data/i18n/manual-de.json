@@ -198,5 +198,8 @@
  "Ask senders for a PIN?": "Absender nach einer PIN fragen?",
  "Anyone on the same network can send you a request. With a receive PIN, only people you gave it to can. You can change this in Settings at any time.": "Jeder im selben Netzwerk kann dir eine Anfrage senden. Mit einer Empfangs-PIN können das nur Personen, denen du sie gegeben hast. Du kannst das jederzeit in den Einstellungen ändern.",
  "Not now": "Nicht jetzt",
- "Set a PIN": "PIN festlegen"
+ "Set a PIN": "PIN festlegen",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, deshalb bleibt die App-Sperre an. Versuche es noch einmal.",
+"At least {a0} digits, different from your phone's PIN. If you forget it, you can still turn the lock off, but the receive history is deleted then.": "Mindestens {a0} Ziffern, anders als die PIN deines Handys. Wenn du sie vergisst, kannst du die Sperre noch ausschalten, aber der Empfangsverlauf wird dann gelöscht.",
+"The PIN can't be recovered. SendCtrl will turn the app lock off and clear the receive history; the received files stay where they are. If your phone has a screen lock, you'll confirm with it first.": "Die PIN kann nicht wiederhergestellt werden. SendCtrl schaltet die App-Sperre aus und leert den Empfangsverlauf; die empfangenen Dateien bleiben, wo sie sind. Wenn dein Smartphone eine Displaysperre hat, bestätigst du zuerst damit."
 }
