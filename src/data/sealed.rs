@@ -174,7 +174,7 @@ fn key() -> Option<[u8; 32]> {
 /// From the keyring ([crate::data::keys]), made the first time.
 #[cfg(not(test))]
 fn fetch_key() -> Option<[u8; 32]> {
-    crate::data::keys::get(crate::data::keys::DATA, true)
+    crate::data::keys::get(crate::data::keys::DATA, true).ok().flatten()
 }
 
 #[cfg(test)]

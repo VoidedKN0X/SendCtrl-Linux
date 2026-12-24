@@ -39,7 +39,10 @@ pub fn run(args: &[String]) -> i32 {
         p.quick_save = "on".into();
     }
     let cfg = crate::data::prefs::engine_config(&p);
-    let (id, _) = crate::data::identity::load_or_create();
+    let crate::data::identity::Loaded::Ready(id, _) = crate::data::identity::load_or_create() else {
+        eprintln!("the keyring didn't answer");
+        return 1;
+    };
     let (tx, rx) = async_channel::unbounded();
     let e = net::Engine::start(cfg, id, p.http_token.clone(), tx);
     println!("READY {} port {} https {} fingerprint {}", e.config().alias, e.config().port, e.config().https, e.fingerprint());

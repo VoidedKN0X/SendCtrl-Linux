@@ -1,4 +1,9 @@
 {
+"This phone's keyring isn't answering, so SendCtrl can't receive yet. It goes on by itself when the keyring answers.": "Der Schlüsselbund dieses Telefons antwortet nicht, daher kann SendCtrl noch nichts empfangen. Es geht von selbst weiter, sobald der Schlüsselbund antwortet.",
+"The PIN you chose can't be read any more, so nobody can send to you. Turn this off and on to choose a new one": "Die von dir gewählte PIN kann nicht mehr gelesen werden, daher kann dir niemand etwas senden. Schalte dies aus und wieder ein, um eine neue zu wählen",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher ist die Sperre noch an. Versuche es erneut.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Was dieses Telefon zum Prüfen deiner PIN aufbewahrt hat, ist weg, daher kann keine PIN mehr geprüft werden. Deine PIN ist nicht falsch. Mit „PIN vergessen?“ fängst du neu an.",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher konnte die PIN nicht geprüft werden. Versuche es erneut.",
 "1 item": "1 Element",
 "1 item shared · plain HTTP, as browsers don't accept this phone's certificate": "1 Element geteilt · einfaches HTTP, weil Browser das Zertifikat dieses Telefons nicht akzeptieren",
 "A browser wants the shared files": "Ein Browser möchte die geteilten Dateien",

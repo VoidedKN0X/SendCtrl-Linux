@@ -53,7 +53,9 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
                 ring.remove_css_class("pulse");
             }
             let err = w.i().server_error.borrow().clone();
-            let text = if let Some(e) = err {
+            let text = if w.engine().held() {
+                t("This phone's keyring isn't answering, so SendCtrl can't receive yet. It goes on by itself when the keyring answers.").to_string()
+            } else if let Some(e) = err {
                 f("Couldn't listen on port {port}: {error}", &[("port", &c.port), ("error", &e)])
             } else if !prefs::load().receive {
                 t("Receiving is off in Settings.").to_string()

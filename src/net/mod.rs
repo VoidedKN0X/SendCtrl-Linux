@@ -225,9 +225,23 @@ pub struct Decision {
     pub destination: Option<PathBuf>,
 }
 
+/// This device's identity. Until the keyring has given the saved one, a stand-in that is never shown
+/// to another device: the network part only starts with the real one ([Engine::go_on]).
+pub struct Mine {
+    known: OnceLock<tls::Identity>,
+    stand_in: tls::Identity,
+}
+
+impl std::ops::Deref for Mine {
+    type Target = tls::Identity;
+    fn deref(&self) -> &tls::Identity {
+        self.known.get().unwrap_or(&self.stand_in)
+    }
+}
+
 pub struct Engine {
     pub(crate) cfg: Mutex<Config>,
-    pub(crate) identity: tls::Identity,
+    pub(crate) identity: Mine,
     /// The fingerprint sent in plain HTTP mode (random, kept between starts).
     pub(crate) http_token: String,
     pub(crate) events: async_channel::Sender<Event>,
@@ -251,11 +265,18 @@ pub fn engine() -> Option<Arc<Engine>> {
 impl Engine {
     /// Starts the engine once per process; later calls return the running one.
     pub fn start(cfg: Config, identity: tls::Identity, http_token: String, events: async_channel::Sender<Event>) -> Arc<Engine> {
-        let e = ENGINE
+        let e = Self::hold(cfg, identity.clone(), http_token, events);
+        e.go_on(identity);
+        e
+    }
+
+    /// The engine, doing nothing on the network until [Engine::go_on].
+    pub fn hold(cfg: Config, stand_in: tls::Identity, http_token: String, events: async_channel::Sender<Event>) -> Arc<Engine> {
+        ENGINE
             .get_or_init(|| {
                 Arc::new(Engine {
                     cfg: Mutex::new(cfg),
-                    identity,
+                    identity: Mine { known: OnceLock::new(), stand_in },
                     http_token,
                     events,
                     devices: Mutex::new(HashMap::new()),
@@ -269,15 +290,24 @@ impl Engine {
                     web: Mutex::new(None),
                 })
             })
-            .clone();
-        let e2 = e.clone();
+            .clone()
+    }
+
+    /// This device's identity is there: starts receiving and announcing.
+    pub fn go_on(self: &Arc<Self>, identity: tls::Identity) {
+        let _ = self.identity.known.set(identity);
+        let e2 = self.clone();
         crate::rt::rt().spawn(async move { e2.apply().await });
         static WATCHING: std::sync::Once = std::sync::Once::new();
         WATCHING.call_once(|| {
-            let e3 = e.clone();
+            let e3 = self.clone();
             crate::rt::rt().spawn(async move { e3.watch_network().await });
         });
-        e
+    }
+
+    /// Still waiting for this device's identity.
+    pub fn held(&self) -> bool {
+        self.identity.known.get().is_none()
     }
 
     /// Follows the phone's networks: when Wi-Fi (or a hotspot, USB, Ethernet) comes, goes or gets a new address,
@@ -334,6 +364,9 @@ impl Engine {
     }
 
     async fn apply(self: Arc<Self>) {
+        if self.held() {
+            return;
+        }
         let c = self.config();
         let sharing = self.web_sharing();
         let key = (c.port, self.serving_https(), c.receive || sharing, c.group, c.mcast_port);

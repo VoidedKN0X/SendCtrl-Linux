@@ -99,7 +99,7 @@ fn receive_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
         },
     ));
     let w = win.clone();
-    let pin_row = switch_row(t("Require PIN"), Some(t("Senders must enter a PIN you choose")), Some("dialog-password-symbolic"), p.require_pin, move |on| {
+    let pin_row = switch_row(t("Require PIN"), Some(if p.require_pin && !win.engine().held() && prefs::receive_pin(p).is_none() { t("The PIN you chose can't be read any more, so nobody can send to you. Turn this off and on to choose a new one") } else { t("Senders must enter a PIN you choose") }), Some("dialog-password-symbolic"), p.require_pin, move |on| {
         let cur = prefs::load().require_pin;
         if on == cur {
             return;
@@ -476,7 +476,7 @@ fn about_group(win: &Window) -> adw::PreferencesGroup {
     }
     id.add_suffix(&copy);
     g.add(&id);
-    if !win.i().identity_saved {
+    if !win.i().identity_saved.get() {
         g.add(&row(Some("dialog-warning-symbolic"), t("The keyring isn't available"), Some(t("This phone gets a new device ID every time SendCtrl starts, so favourites on other devices won't recognise it."))));
     }
     g.add(&row(Some("network-wired-symbolic"), t("Firewall"), Some(if packaged() { t("postmarketOS opens port 53317 (UDP and TCP) for LocalSend. A different port needs: sudo sendctrl-firewall open PORT") } else { t("postmarketOS opens port 53317 (UDP and TCP) for LocalSend. A different port needs: sudo sh install.sh --open-port PORT") })));

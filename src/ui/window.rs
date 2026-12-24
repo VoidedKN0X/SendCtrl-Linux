@@ -47,7 +47,7 @@ pub struct Inner {
     pub server_error: RefCell<Option<String>>,
     pub multicast_ok: Cell<bool>,
     pub scanning: Cell<bool>,
-    pub identity_saved: bool,
+    pub identity_saved: Cell<bool>,
     /// Weak: each screen keeps its own listener (release::tie), so a closed screen goes with it.
     listeners: RefCell<Vec<std::rc::Weak<Listener>>>,
     /// Requests waiting while the app was locked or hidden.
@@ -78,7 +78,7 @@ impl Window {
             server_error: RefCell::new(None),
             multicast_ok: Cell::new(true),
             scanning: Cell::new(false),
-            identity_saved,
+            identity_saved: Cell::new(identity_saved),
             listeners: RefCell::new(vec![]),
             pending_requests: RefCell::new(vec![]),
         }));
@@ -96,6 +96,8 @@ impl Window {
         });
         this.0.win.connect_is_active_notify(|w| {
             if w.is_active() {
+                // Back in the app: a locked keyring may ask for its password again.
+                crate::data::guard::ask_again();
                 crate::ui::lock::on_foreground();
                 if let Some(me) = Window::current() {
                     me.show_pending();

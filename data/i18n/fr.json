@@ -1,4 +1,9 @@
 {
+"This phone's keyring isn't answering, so SendCtrl can't receive yet. It goes on by itself when the keyring answers.": "Le trousseau de clés de ce téléphone ne répond pas, SendCtrl ne peut donc pas encore recevoir. Tout reprend dès que le trousseau répond.",
+"The PIN you chose can't be read any more, so nobody can send to you. Turn this off and on to choose a new one": "Le code que vous avez choisi ne peut plus être lu, personne ne peut donc vous envoyer de fichiers. Désactivez puis réactivez cette option pour en choisir un nouveau",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "Le trousseau de clés de ce téléphone n'a pas répondu, le verrouillage est donc toujours actif. Réessayez.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Ce que ce téléphone gardait pour vérifier votre code a disparu : aucun code ne peut plus être vérifié. Votre code n'est pas faux. « Code PIN oublié ? » permet de recommencer.",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "Le trousseau de clés de ce téléphone n'a pas répondu, le code PIN n'a donc pas pu être vérifié. Réessayez.",
 "1 item": "1 élément",
 "1 item shared · plain HTTP, as browsers don't accept this phone's certificate": "1 élément partagé · HTTP simple, car les navigateurs n'acceptent pas le certificat de ce téléphone",
 "A browser wants the shared files": "Un navigateur demande les fichiers partagés",

@@ -87,9 +87,26 @@ fn startup(app: &adw::Application) {
     }
 
     // The engine runs from the start: receiving doesn't wait for the window.
-    let (identity, saved) = data::identity::load_or_create();
+    // Until the keyring has given this phone's identity, nothing goes on the network.
+    let identity = data::identity::start(|id, saved| {
+        if let Some(w) = ui::window::Window::current() {
+            w.i().identity_saved.set(saved);
+            w.engine().go_on(id);
+            // The receive PIN can be read now, too.
+            w.engine().set_config(data::prefs::engine_config(&data::prefs::load()));
+            w.changed(ui::window::Changed::Server);
+            w.changed(ui::window::Changed::Prefs);
+        }
+    });
+    let saved = identity.as_ref().is_none_or(|(_, saved)| *saved);
     let (tx, rx) = async_channel::unbounded();
-    let engine = net::Engine::start(data::prefs::engine_config(&p), identity, p.http_token.clone(), tx);
+    let engine = match identity {
+        Some((id, _)) => net::Engine::start(data::prefs::engine_config(&p), id, p.http_token.clone(), tx),
+        None => {
+            let stand_in = net::tls::Identity::generate().expect("certificate");
+            net::Engine::hold(data::prefs::closed_config(&p), stand_in, p.http_token.clone(), tx)
+        }
+    };
     let win = ui::window::Window::new(app, engine, saved);
     rt::spawn_local(async move {
         while let Ok(ev) = rx.recv().await {

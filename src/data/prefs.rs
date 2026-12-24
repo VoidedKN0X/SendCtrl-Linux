@@ -243,8 +243,35 @@ pub fn set_receive_open(open: bool) -> bool {
 }
 
 pub fn engine_config(p: &Prefs) -> net::Config {
+    let pin = if p.require_pin {
+        // A PIN that can't be read still asks for one, and none is right: never "no PIN needed".
+        Some(receive_pin(p).unwrap_or_else(no_pin))
+    } else {
+        None
+    };
+    config_with(p, pin)
+}
+
+/// The receive PIN; None when it can't be read (the keyring doesn't answer, or its key is gone).
+pub fn receive_pin(p: &Prefs) -> Option<String> {
+    crate::data::keys::decrypt_secret(&p.pin_sealed).ok().flatten().filter(|s| !s.is_empty())
+}
+
+/// [engine_config] without asking the keyring (it isn't answering).
+pub fn closed_config(p: &Prefs) -> net::Config {
+    config_with(p, p.require_pin.then(no_pin))
+}
+
+/// Long and random: nobody's PIN.
+fn no_pin() -> String {
+    use rand::RngCore;
+    let mut b = [0u8; 32];
+    rand::thread_rng().fill_bytes(&mut b);
+    crate::data::keys::b64(&b)
+}
+
+fn config_with(p: &Prefs, pin: Option<String>) -> net::Config {
     let test = crate::test_mode();
-    let pin = if p.require_pin { Some(crate::data::keys::decrypt_secret(&p.pin_sealed)).filter(|s| !s.is_empty()) } else { None };
     let mut c = net::Config {
         alias: if p.alias.trim().is_empty() { "SendCtrl".into() } else { p.alias.trim().to_string() },
         model: Some(p.device_model.trim().to_string()).filter(|s| !s.is_empty()),
