@@ -1,3 +1,4 @@
+pub mod backup;
 pub mod history;
 pub mod identity;
 pub mod integration;

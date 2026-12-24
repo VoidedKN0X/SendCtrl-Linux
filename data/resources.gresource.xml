@@ -3,5 +3,11 @@
   <gresource prefix="/com/vknxworks/SendCtrl">
     <file alias="style.css">style.css</file>
     <file preprocess="xml-stripblanks" alias="icons/scalable/actions/emblem-favorite-symbolic.svg">icons/scalable/actions/emblem-favorite-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/sendctrl-bug-symbolic.svg">icons/scalable/actions/sendctrl-bug-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/sendctrl-code-symbolic.svg">icons/scalable/actions/sendctrl-code-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/sendctrl-gavel-symbolic.svg">icons/scalable/actions/sendctrl-gavel-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/sendctrl-heart-symbolic.svg">icons/scalable/actions/sendctrl-heart-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/sendctrl-download-symbolic.svg">icons/scalable/actions/sendctrl-download-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/sendctrl-upload-symbolic.svg">icons/scalable/actions/sendctrl-upload-symbolic.svg</file>
   </gresource>
 </gresources>

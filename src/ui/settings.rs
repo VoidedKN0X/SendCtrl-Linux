@@ -3,14 +3,25 @@
 //! series adds (background, app lock, look).
 
 use adw::prelude::*;
-use gtk::gio;
+use gtk::{gio, glib};
 
+use crate::data::backup::{self, BackupError};
 use crate::data::{integration, keys, lock, prefs};
 use crate::i18n::{f, t};
 use crate::rt;
 use crate::ui::lock as lock_ui;
 use crate::ui::widgets::{self, choice_row, entry_row, group, row, switch_row};
 use crate::ui::window::{Changed, Window};
+
+const REPO_URL: &str = "https://github.com/VoidedKN0X/SendCtrl-Linux";
+const ISSUES_URL: &str = "https://github.com/VoidedKN0X/SendCtrl-Linux/issues";
+const LICENCE_URL: &str = "https://github.com/VoidedKN0X/SendCtrl-Linux/blob/main/LICENSE";
+const SPONSOR_URL: &str = "https://github.com/sponsors/VoidedKN0X";
+
+fn open_page(win: &Window, url: &str) {
+    lock_ui::expect_return();
+    gtk::UriLauncher::new(url).launch(Some(win.widget()), gio::Cancellable::NONE, |_| {});
+}
 
 fn changed(win: &Window) {
     win.changed(Changed::Prefs);
@@ -386,6 +397,71 @@ fn appearance_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
     g
 }
 
+fn backup_group(win: &Window) -> adw::PreferencesGroup {
+    let g = group(Some(t("Backup")), Some(t("Only the settings: not the PINs, this phone's certificate, the history or the folder you picked, which belong to this phone.")));
+    let save = row(Some("sendctrl-download-symbolic"), t("Save settings to a file"), Some(t("Also opens in SendCtrl for Android")));
+    save.set_activatable(true);
+    let w = win.clone();
+    save.connect_activated(move |_| {
+        lock_ui::expect_return();
+        let now = glib::DateTime::now_local().ok();
+        let part = |f: &str| now.as_ref().and_then(|d| d.format(f).ok()).map(|s| s.to_string()).unwrap_or_default();
+        let (day, stamp) = (part("%Y-%m-%d"), part("%Y-%m-%dT%H:%M:%S%:z"));
+        let d = gtk::FileDialog::builder().initial_name(format!("sendctrl-settings-{day}.json")).modal(true).build();
+        let w2 = w.clone();
+        d.save(Some(w.widget()), gio::Cancellable::NONE, move |r| {
+            let Ok(file) = r else { return };
+            let text = backup::export(&prefs::load(), &stamp);
+            let ok = file.replace_contents(text.as_bytes(), None, false, gio::FileCreateFlags::REPLACE_DESTINATION, gio::Cancellable::NONE).is_ok();
+            w2.toast(if ok { t("Settings saved") } else { t("Couldn't save the file") });
+        });
+    });
+    g.add(&save);
+    let open = row(Some("sendctrl-upload-symbolic"), t("Restore settings from a file"), Some(t("Shows what will be replaced first")));
+    open.set_activatable(true);
+    let w = win.clone();
+    open.connect_activated(move |r| {
+        lock_ui::expect_return();
+        let (w2, r) = (w.clone(), r.downgrade());
+        gtk::FileDialog::builder().modal(true).build().open(Some(w.widget()), gio::Cancellable::NONE, move |res| {
+            let Ok(file) = res else { return };
+            restore_question(&w2, &file, r);
+        });
+    });
+    g.add(&open);
+    g
+}
+
+fn restore_question(win: &Window, file: &gio::File, anchor: glib::WeakRef<adw::ActionRow>) {
+    let size = file.query_info("standard::size", gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE).map(|i| i.size()).unwrap_or(i64::MAX);
+    let text = if size > backup::MAX_BYTES as i64 { None } else { file.load_contents(gio::Cancellable::NONE).ok().map(|(b, _)| String::from_utf8_lossy(&b).into_owned()) };
+    let b = match text.ok_or(BackupError::NotValid).and_then(|s| backup::parse(&s)) {
+        Ok(b) => b,
+        Err(BackupError::TooNew) => return win.toast(t("This file is from a newer SendCtrl. Update the app first.")),
+        Err(BackupError::NotValid) => return win.toast(t("This isn't a SendCtrl settings file")),
+    };
+    let when: String = b.created_at.as_deref().unwrap_or("?").chars().take(10).collect();
+    let body = f(
+        "Saved on {date}.\n\nYour settings will be replaced by the ones in the file. The PINs, the folder you picked and the app lock stay as they are.\n\nPrivacy settings can only get stricter: the file can turn encryption on, make Quick save ask more, make Lock again sooner and turn hiding on, never the other way round.",
+        &[("date", &when)],
+    );
+    let w = win.clone();
+    widgets::confirm(win.widget(), t("Replace your settings?"), Some(&body), t("Replace"), false, move || {
+        let p = backup::apply(&b, &prefs::load());
+        prefs::save(&p);
+        crate::theme::apply(&p.theme);
+        crate::theme::set_options(p.system_accent, p.reduce_transparency);
+        set_hold(w.app(), p.background && !p.visible_only_open);
+        changed(&w);
+        w.changed(Changed::Favorites);
+        // The rows show the new values.
+        if let Some(col) = anchor.upgrade().and_then(|a| a.ancestor(adw::PreferencesGroup::static_type())).and_then(|g| g.parent()).and_downcast::<gtk::Box>() {
+            fill(&w, &col);
+        }
+        w.toast(t("Settings restored"));
+    });
+}
+
 fn about_group(win: &Window) -> adw::PreferencesGroup {
     let g = group(Some(t("About")), Some(t("SendCtrl speaks the LocalSend protocol (v2.2, and v1 for old apps), so it works with the official LocalSend apps on Android, iOS, Windows, macOS and Linux. It is not made by or affiliated with the LocalSend project.")));
     g.add(&row(Some("help-about-symbolic"), t("Version"), Some(env!("CARGO_PKG_VERSION"))));
@@ -404,18 +480,50 @@ fn about_group(win: &Window) -> adw::PreferencesGroup {
         g.add(&row(Some("dialog-warning-symbolic"), t("The keyring isn't available"), Some(t("This phone gets a new device ID every time SendCtrl starts, so favourites on other devices won't recognise it."))));
     }
     g.add(&row(Some("network-wired-symbolic"), t("Firewall"), Some(if packaged() { t("postmarketOS opens port 53317 (UDP and TCP) for LocalSend. A different port needs: sudo sendctrl-firewall open PORT") } else { t("postmarketOS opens port 53317 (UDP and TCP) for LocalSend. A different port needs: sudo sh install.sh --open-port PORT") })));
-    g.add(&row(Some("x-office-document-symbolic"), t("Licence"), Some("GPL-3.0")));
+    for (icon, title, sub, url) in [
+        ("sendctrl-bug-symbolic", t("Report a bug"), t("Found a problem or have an idea? Open an issue on GitHub"), ISSUES_URL),
+        ("sendctrl-code-symbolic", t("Source code"), "github.com/VoidedKN0X/SendCtrl-Linux", REPO_URL),
+        ("sendctrl-gavel-symbolic", t("Licence"), t("GNU General Public License v3.0"), LICENCE_URL),
+    ] {
+        let r = row(Some(icon), title, Some(sub));
+        r.set_activatable(true);
+        let w = win.clone();
+        r.connect_activated(move |_| open_page(&w, url));
+        g.add(&r);
+    }
     g
+}
+
+/// Supporting SendCtrl, and the version, at the end of the tab.
+fn footer(win: &Window) -> gtk::Box {
+    let foot = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    let b = gtk::Button::builder().child(&adw::ButtonContent::builder().icon_name("sendctrl-heart-symbolic").label(t("Support SendCtrl")).build()).css_classes(["accent-button", "support-button"]).build();
+    let w = win.clone();
+    b.connect_clicked(move |_| open_page(&w, SPONSOR_URL));
+    foot.append(&b);
+    foot.append(&gtk::Label::builder().label("GOOGLE-FREE · TELEMETRY-FREE · ARM64").justify(gtk::Justification::Center).wrap(true).css_classes(["footer-badges"]).build());
+    foot.append(&gtk::Label::builder().label(f("SendCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).css_classes(["dim-label", "caption"]).build());
+    foot
+}
+
+fn fill(win: &Window, col: &gtk::Box) {
+    while let Some(c) = col.first_child() {
+        col.remove(&c);
+    }
+    let p = prefs::load();
+    col.append(&gtk::Label::builder().label(t("Settings")).css_classes(["page-title"]).xalign(0.0).margin_start(4).margin_top(4).margin_bottom(4).build());
+    for g in [receive_group(win, &p), send_group(win, &p), network_group(win, &p), background_group(win, &p), backup_group(win), appearance_group(win, &p), privacy_group(win, &p), about_group(win)] {
+        g.set_margin_top(14);
+        col.append(&g);
+    }
+    let foot = footer(win);
+    foot.set_margin_top(18);
+    col.append(&foot);
 }
 
 pub fn view(win: &Window) -> gtk::ScrolledWindow {
     let (sw, col) = widgets::page_column();
-    let p = prefs::load();
-    col.append(&gtk::Label::builder().label(t("Settings")).css_classes(["page-title"]).xalign(0.0).margin_start(4).margin_top(4).margin_bottom(4).build());
-    for g in [receive_group(win, &p), send_group(win, &p), network_group(win, &p), background_group(win, &p), appearance_group(win, &p), privacy_group(win, &p), about_group(win)] {
-        g.set_margin_top(14);
-        col.append(&g);
-    }
+    fill(win, &col);
     // The lock rows depend on whether the lock is on: rebuild this tab when that changes.
     let holder = col.clone();
     let w = win.clone();
@@ -425,12 +533,12 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
         let Some(col) = weak.upgrade() else { return false };
         if *c == Changed::Prefs && was.get() != lock::enabled() {
             was.set(lock::enabled());
-            // Replace the privacy group (the 7th child after the title).
+            // Replace the privacy group (the title is child 0).
             let mut i = 0;
             let mut child = col.first_child();
             while let Some(ch) = child {
                 child = ch.next_sibling();
-                if i == 6 {
+                if i == 7 {
                     let p = prefs::load();
                     let g = privacy_group(&w, &p);
                     g.set_margin_top(14);

@@ -126,3 +126,5 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 toastoverlay.above-bar > toast { margin-bottom: 76px; }
 .pin-offer { padding: 16px; }
 .pin-offer button { min-height: 44px; border-radius: 22px; }
+.support-button { background: var(--ctrl-strong); color: var(--ctrl-on-strong); min-height: 48px; font-weight: 600; border-radius: 999px; }
+.footer-badges { font-weight: 700; font-size: 0.75em; letter-spacing: 1.5px; color: var(--ctrl-muted); }
