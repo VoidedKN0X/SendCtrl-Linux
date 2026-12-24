@@ -4,6 +4,10 @@ What changed in each release of SendCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SendCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-24)
+
+When the phone's keyring doesn't answer at the start, SendCtrl no longer makes a new identity for this phone (other devices then saw a stranger). It says that it can't receive yet and goes on by itself when the keyring answers. A PIN that couldn't be checked is no longer called wrong and isn't counted. New: save your settings to a file and restore them; report a bug, source code, licence and support in the app.
+
 ## v1.0.10 (2026-12-23)
 
 Forgot PIN? now clears the receive history before the app lock goes off, and finishes a reset that was interrupted. The pages fit in French with large text, sizes use a comma in Dutch, French and German, and starting uses less processor time.
