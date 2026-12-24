@@ -63,7 +63,8 @@ impl Window {
         let nav = adw::NavigationView::new();
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
-        let win = adw::ApplicationWindow::builder().application(app).title("SendCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("SendCtrl").default_width(400).default_height(800).width_request(360).height_request(294).build();
+        crate::ui::cover::install(&win, &toasts);
         let this = Self(Rc::new(Inner {
             app: app.clone(),
             win,
@@ -141,6 +142,8 @@ impl Window {
         self.0.nav.pop();
     }
     pub fn present(&self) {
+        // Locked before it's on the screen again, not once it is.
+        crate::ui::lock::before_showing();
         self.0.win.present();
     }
     pub fn visible(&self) -> bool {

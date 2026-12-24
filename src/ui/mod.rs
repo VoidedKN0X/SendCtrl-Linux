@@ -8,6 +8,7 @@ pub mod favorites;
 pub mod frametest;
 pub mod history;
 pub mod home;
+pub mod cover;
 pub mod lock;
 pub mod receive;
 pub mod request;
