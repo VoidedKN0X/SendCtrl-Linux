@@ -86,6 +86,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.14" date="2026-12-24">
+      <description>
+        <p>The app lock now covers everything of SendCtrl, open dialogs included. After unlocking, what was open and typed is still there.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SendCtrl-Linux/releases/tag/v1.0.14</url>
+    </release>
     <release version="1.0.13" date="2026-12-24">
       <description>
         <p>The app PIN page shows a dot for every digit you type again, and a wrong PIN is shown in red. Turning the app lock on or off no longer jumps back to the top of Settings. A message you send is listed by its text instead of a random file name. The box to type a message has round corners, and the pages fit the screen in German with large text.</p>

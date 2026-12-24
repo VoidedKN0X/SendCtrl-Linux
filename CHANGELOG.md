@@ -4,6 +4,10 @@ What changed in each release of SendCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SendCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.14 (2026-12-24)
+
+the app lock now covers everything of SendCtrl, open dialogs included. After unlocking, what was open and typed is still there.
+
 ## v1.0.13 (2026-12-24)
 
 The app PIN page shows a dot for every digit you type again, and a wrong PIN is shown in red. Turning the app lock on or off no longer jumps back to the top of Settings. A message you send is listed by its text instead of a random file name. The box to type a message has round corners, and the pages fit the screen in German with large text.
