@@ -130,7 +130,9 @@ pub fn page(win: &Window, id: &str) -> adw::NavigationPage {
                 list.remove_all();
                 rows.borrow_mut().clear();
                 for file in &tr.files {
-                    let r = widgets::row(Some(widgets::mime_icon(&file.mime)), &file.name, None);
+                    // A message travels as a file named after a random id: show its text.
+                    let text = tr.message.as_deref().map(|m| m.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|m| !m.is_empty());
+                    let r = widgets::row(Some(widgets::mime_icon(&file.mime)), text.as_deref().unwrap_or(&file.name), None);
                     r.set_title_lines(1);
                     let st = gtk::Image::from_icon_name(file_icon(file.state));
                     r.add_suffix(&st);

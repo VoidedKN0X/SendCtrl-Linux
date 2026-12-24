@@ -17,7 +17,7 @@ use crate::ui::widgets::{self, section};
 use crate::ui::window::{Changed, Window};
 
 fn pick_tile(icon: &str, label: &str) -> gtk::Button {
-    let b = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    let b = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).valign(gtk::Align::Center).build();
     b.append(&gtk::Image::from_icon_name(icon));
     b.append(&gtk::Label::builder().label(label).ellipsize(gtk::pango::EllipsizeMode::End).build());
     gtk::Button::builder().child(&b).css_classes(["ctrl-pick"]).hexpand(true).tooltip_text(label).build()
@@ -50,7 +50,7 @@ pub fn pick_folder(win: &Window) {
 pub fn compose_text(win: &Window, initial: &str, to: Option<Device>) {
     let view = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).top_margin(12).bottom_margin(12).left_margin(12).right_margin(12).accepts_tab(false).build();
     view.buffer().set_text(initial);
-    let sw = gtk::ScrolledWindow::builder().child(&view).min_content_height(160).max_content_height(320).propagate_natural_height(true).css_classes(["card"]).build();
+    let sw = gtk::ScrolledWindow::builder().child(&view).min_content_height(160).max_content_height(320).propagate_natural_height(true).css_classes(["text-box"]).build();
     let d = adw::AlertDialog::new(Some(if to.is_some() { t("Reply") } else { t("Text") }), Some(t("Shown as a message on the other device. Long text arrives as a .txt file.")));
     d.set_extra_child(Some(&sw));
     d.add_responses(&[("cancel", t("Cancel")), ("ok", if to.is_some() { t("Send") } else { t("Add") })]);

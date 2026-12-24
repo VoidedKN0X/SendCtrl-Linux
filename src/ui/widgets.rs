@@ -226,6 +226,10 @@ pub fn switch_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, activ
     }
     r.connect_active_notify(move |r| {
         crate::app::haptic(if r.is_active() { "button-pressed" } else { "button-released" });
+        // A tap on a switch doesn't move the focus: a page opened from here would come back scrolled to where it was.
+        if r.is_mapped() {
+            r.grab_focus();
+        }
         on(r.is_active());
     });
     r
@@ -234,7 +238,7 @@ pub fn switch_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, activ
 /// A row that shows the current value; tapping it opens a list to pick another (GroupChoice).
 pub fn choice_row(parent: &impl IsA<gtk::Widget>, title: &str, icon: Option<&str>, options: Vec<(String, String)>, selected: &str, on: impl Fn(&str) + 'static) -> adw::ActionRow {
     let r = row(icon, title, None);
-    let value = gtk::Label::builder().css_classes(["ctrl-meta"]).build();
+    let value = gtk::Label::builder().css_classes(["ctrl-meta"]).wrap(true).justify(gtk::Justification::Right).xalign(1.0).max_width_chars(14).build();
     let cur = options.iter().find(|o| o.0 == selected).map(|o| o.1.clone()).unwrap_or_default();
     value.set_label(&cur);
     r.add_suffix(&value);
