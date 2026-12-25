@@ -230,7 +230,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     {
         let w = win.clone();
         refresh.connect_clicked(move |_| {
-            crate::app::haptic("button-pressed");
+            crate::app::haptic(crate::haptic::TOUCH);
             w.engine().refresh();
         });
         let w = win.clone();
