@@ -4,6 +4,10 @@ What changed in each release of SendCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SendCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.16 (2026-12-25)
+
+The keys of the PIN page stay in place while its text changes; at large text, taps could miss. Messages at large text get shorter lines, so none is cut off. New: short vibrations on tabs, switches and PIN keys, and a firmer one for a wrong PIN, in the same places as on Android. They follow the phone's own feedback setting. Fingerprint not tried.
+
 ## v1.0.15 (2026-12-25)
 
 a settings, identity, history or app lock file that is there but can't be read is no longer treated as empty: it is kept under a dated name before anything is written, and SendCtrl tells you once. After damaged settings this phone is only visible while Receive is open, until you change that. The app lock stays on when its file is damaged: SendCtrl uses a second copy of it, or asks this phone's keyring and shows nothing until it answers. This phone's identity is never replaced by itself: when it can't be read, SendCtrl asks you first, and nothing is sent or received until then. When the keyring doesn't answer, turning the app lock off says so and the lock stays on. The window no longer waits for a keyring that doesn't answer, a fault found by reading the code of 1.0.14. Tried on a phone with made-up files: the update from 1.0.14 with a PIN, damaged settings, damaged lock files and a silent keyring. A damaged identity or history in this version was only checked by automatic tests.
