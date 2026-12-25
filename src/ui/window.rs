@@ -437,3 +437,16 @@ impl Window {
         self.favorites_changed();
     }
 }
+
+/// Says once what of the app's own files couldn't be read.
+pub fn tell_unreadable(win: &impl IsA<gtk::Widget>) {
+    // Behind the app lock the note stays where it is: unlocking calls this again.
+    if win.as_ref().downcast_ref::<adw::ApplicationWindow>().is_some_and(crate::ui::cover::shown) {
+        return;
+    }
+    crate::ui::unreadable::tell(win, &[
+        (crate::data::prefs::dir().join("settings.json"), t("Settings: some are back to what they were at the start, and this phone is only visible while Receive is open. Check them, also your favourites and the receive PIN.")),
+        (crate::data::prefs::data_dir().join("history.json"), t("The receive history: entries may be missing. The files you received are still where they were saved.")),
+        (crate::data::lock::lost_file(), t("App lock: what it saved was damaged, so the lock is off now. Set a PIN again.")),
+    ]);
+}

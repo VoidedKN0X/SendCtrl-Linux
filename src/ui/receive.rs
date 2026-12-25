@@ -4,7 +4,7 @@
 
 use adw::prelude::*;
 
-use crate::data::{history, prefs};
+use crate::data::{history, identity, prefs};
 use crate::i18n::{f, t};
 use crate::ui::widgets::{self, section};
 use crate::ui::window::{Changed, Window};
@@ -26,9 +26,45 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     let hint = gtk::Label::builder().css_classes(["dim-label"]).margin_top(10).wrap(true).justify(gtk::Justification::Center).build();
     col.append(&hint);
 
+    // The saved identity can't be used: it's only replaced when you choose that.
+    let broken = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).css_classes(["card", "pin-offer"]).margin_top(16).margin_start(16).margin_end(16).visible(false).build();
+    broken.append(&gtk::Label::builder().label(t("This phone's identity can't be read")).xalign(0.0).wrap(true).css_classes(["heading"]).build());
+    broken.append(&gtk::Label::builder().label(t("Other devices know this phone by it, so SendCtrl doesn't replace it by itself. Until it can be read again, nothing can be sent or received. Nothing was deleted.")).xalign(0.0).wrap(true).css_classes(["dim-label"]).build());
+    let again = gtk::Button::builder().label(t("Try again")).css_classes(["suggested-action"]).build();
+    let fresh = gtk::Button::builder().label(t("New identity")).build();
+    let tried = std::rc::Rc::new(std::cell::Cell::new(false));
+    {
+        let tried = tried.clone();
+        again.connect_clicked(move |b| {
+            b.set_sensitive(false);
+            tried.set(true);
+            crate::data::guard::ask_again();
+            identity::choose(identity::Choice::TryAgain);
+        });
+        let w = win.clone();
+        fresh.connect_clicked(move |_| {
+            widgets::confirm(w.widget(), t("Make a new identity?"), Some(t("Other devices then see this phone as a new one. Where it was a favourite, it has to be added again. The old file is kept.")), t("New identity"), true, || identity::choose(identity::Choice::New));
+        });
+    }
+    let buttons = gtk::Box::builder().spacing(8).homogeneous(true).build();
+    for b in [&again, &fresh] {
+        widgets::wrap_name(b);
+        buttons.append(b);
+    }
+    broken.append(&buttons);
+    col.append(&broken);
+
     let refresh_hero = {
         let (w, alias, meta, status_box, ring, radar, hint) = (win.clone(), alias.clone(), meta.clone(), status_box.clone(), ring.clone(), radar.clone(), hint.clone());
+        let (broken, again, tried) = (broken.clone(), again.clone(), tried.clone());
         move || {
+            let lost = w.engine().held() && identity::broken();
+            broken.set_visible(lost);
+            hint.set_visible(!lost);
+            again.set_sensitive(true);
+            if tried.replace(false) && lost {
+                w.toast(t("It still can't be read"));
+            }
             let c = w.engine().config();
             alias.set_label(&c.alias);
             let ips: Vec<String> = crate::net::iface::ipv4(c.loopback_only).iter().map(|i| i.addr.to_string()).collect();
@@ -160,17 +196,26 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     col.append(&list);
     let fill = {
         let (w, list) = (win.clone(), list.clone());
+        let nr = std::rc::Rc::new(std::cell::Cell::new(0u32));
         move || {
-            list.remove_all();
-            let items = history::list();
-            if items.is_empty() {
-                let r = widgets::row(Some("folder-download-symbolic"), t("Nothing received yet"), Some(&f("Files are saved in {folder}", &[("folder", &w.engine().config().destination.display())])));
-                list.append(&r);
-                return;
-            }
-            for e in items.into_iter().take(5) {
-                list.append(&crate::ui::history::entry_row(&w, &e));
-            }
+            let (w, list, nr) = (w.clone(), list.clone(), nr.clone());
+            nr.set(nr.get() + 1);
+            let this = nr.get();
+            crate::rt::spawn_local(async move {
+                let items = history::load().await;
+                if nr.get() != this {
+                    return;
+                }
+                list.remove_all();
+                if items.is_empty() {
+                    let r = widgets::row(Some("folder-download-symbolic"), t("Nothing received yet"), Some(&f("Files are saved in {folder}", &[("folder", &w.engine().config().destination.display())])));
+                    list.append(&r);
+                    return;
+                }
+                for e in items.into_iter().take(5) {
+                    list.append(&crate::ui::history::entry_row(&w, &e));
+                }
+            });
         }
     };
     fill();

@@ -221,5 +221,21 @@
  "Source code": "Broncode",
  "Support SendCtrl": "SendCtrl steunen",
  "This file is from a newer SendCtrl. Update the app first.": "Dit bestand komt van een nieuwere SendCtrl. Werk de app eerst bij.",
- "This isn't a SendCtrl settings file": "Dit is geen instellingenbestand van SendCtrl"
+ "This isn't a SendCtrl settings file": "Dit is geen instellingenbestand van SendCtrl",
+"This phone's identity can't be read": "De identiteit van deze telefoon kan niet gelezen worden",
+"Other devices know this phone by it, so SendCtrl doesn't replace it by itself. Until it can be read again, nothing can be sent or received. Nothing was deleted.": "Andere apparaten herkennen deze telefoon eraan, dus SendCtrl vervangt ze niet vanzelf. Tot ze weer gelezen kan worden, kan er niets verzonden of ontvangen worden. Er is niets verwijderd.",
+"Try again": "Opnieuw proberen",
+"New identity": "Nieuwe identiteit",
+"Make a new identity?": "Nieuwe identiteit maken?",
+"Other devices then see this phone as a new one. Where it was a favourite, it has to be added again. The old file is kept.": "Andere apparaten zien deze telefoon daarna als een nieuwe. Waar ze een favoriet was, moet ze opnieuw toegevoegd worden. Het oude bestand blijft bewaard.",
+"It still can't be read": "Ze kan nog steeds niet gelezen worden",
+ "Waiting for the keyring": "Wachten op de sleutelbos",
+ "It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and SendCtrl goes on by itself as soon as it answers.": "Het is niet duidelijk of de app-vergrendeling aanstaat, omdat het bestand ervan niet gelezen kon worden. De sleutelbos van deze telefoon weet het, en SendCtrl gaat vanzelf verder zodra die antwoordt.",
+ "Unlocked, but this couldn't be saved. Is this phone's storage full?": "Ontgrendeld, maar dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+ "Something saved couldn't be read": "Iets dat was opgeslagen kon niet gelezen worden",
+ "What couldn't be read was not deleted.": "Wat niet gelezen kon worden, is niet verwijderd.",
+ "OK": "OK",
+ "Settings: some are back to what they were at the start, and this phone is only visible while Receive is open. Check them, also your favourites and the receive PIN.": "Instellingen: sommige staan weer zoals in het begin, en deze telefoon is alleen zichtbaar terwijl Ontvangen open is. Kijk ze na, ook je favorieten en de pincode voor ontvangen.",
+ "The receive history: entries may be missing. The files you received are still where they were saved.": "De ontvangstgeschiedenis: er kunnen items ontbreken. De bestanden die je ontving, staan nog waar ze zijn opgeslagen.",
+ "App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-vergrendeling: wat ervan was opgeslagen, was beschadigd, dus de vergrendeling staat nu uit. Stel opnieuw een pincode in."
 }

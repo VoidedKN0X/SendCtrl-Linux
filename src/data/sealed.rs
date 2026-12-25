@@ -11,8 +11,8 @@
 //!   Ctrl apps do.
 //! - A sealed file is never written over while it can't be opened: when the keyring can't be
 //!   reached, [read] says [Read::Locked] and the caller writes nothing; when the keyring answers
-//!   but its key doesn't open the file (the key is gone, or the file is damaged), the file is moved
-//!   aside as `<name>.unreadable` and a new one starts.
+//!   but its key doesn't open the file (the key is gone, or the file is damaged), a copy is kept next
+//!   to it (intact.rs) and a new one starts.
 //! - Every write goes through a temporary file, a sync and a rename.
 
 use std::path::{Path, PathBuf};
@@ -62,41 +62,22 @@ fn sibling(path: &Path, suffix: &str) -> PathBuf {
     path.with_file_name(format!("{}{suffix}", path.file_name().and_then(|n| n.to_str()).unwrap_or("file")))
 }
 
-/// Replaces [path] in one step with [bytes], readable only by you.
-fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    use std::io::Write;
-    use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
-    if let Some(d) = path.parent() {
-        if !d.exists() {
-            std::fs::DirBuilder::new().recursive(true).mode(0o700).create(d)?;
-        }
-    }
-    let tmp = sibling(path, ".tmp");
-    let r = (|| {
-        let mut f = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&tmp)?;
-        // A leftover from an older version keeps its mode on open: make it private too.
-        f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
-        f.write_all(bytes)?;
-        f.sync_all()?;
-        std::fs::rename(&tmp, path)
-    })();
-    if r.is_err() {
-        let _ = std::fs::remove_file(&tmp);
-    }
-    r
-}
-
 /// Reads [path]. An ordinary file is sealed in place when the keyring answers (the move from
 /// earlier versions); see the rules at the top for a sealed file that can't be opened.
 pub fn read(path: &Path) -> Read {
-    let Ok(bytes) = std::fs::read(path) else { return Read::Missing };
+    let bytes = match crate::intact::bytes(path) {
+        Ok(Some(b)) => b,
+        Ok(None) => return Read::Missing,
+        // There, but it can't be read: nothing is written over it.
+        Err(_) => return Read::Locked,
+    };
     if !is_sealed(&bytes) {
         if !bytes.is_empty() {
             if let Some(k) = key() {
                 let sealed = seal(&k, &bytes);
                 // Only a copy that opens again takes the ordinary file's place.
                 if open(&k, &sealed).as_deref() == Some(&bytes[..]) {
-                    let _ = write_atomic(path, &sealed);
+                    let _ = crate::intact::write(path, &sealed);
                 }
             }
         }
@@ -107,14 +88,8 @@ pub fn read(path: &Path) -> Read {
     let Some(k) = key() else { return Read::Locked };
     match open(&k, &bytes) {
         Some(plain) => Read::Data(plain),
-        None => {
-            let mut aside = sibling(path, ".unreadable");
-            if aside.exists() {
-                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
-                aside = sibling(path, &format!(".unreadable.{now}"));
-            }
-            if std::fs::rename(path, &aside).is_ok() { Read::Missing } else { Read::Locked }
-        }
+        None if crate::intact::damaged(path) == crate::intact::State::Damaged => Read::Missing,
+        None => Read::Locked,
     }
 }
 
@@ -122,8 +97,8 @@ pub fn read(path: &Path) -> Read {
 /// [Read::Locked].
 pub fn write(path: &Path, plain: &[u8]) -> std::io::Result<()> {
     match key() {
-        Some(k) => write_atomic(path, &seal(&k, plain)),
-        None => write_atomic(path, plain),
+        Some(k) => crate::intact::write(path, &seal(&k, plain)),
+        None => crate::intact::write(path, plain),
     }
 }
 
@@ -160,6 +135,11 @@ fn key() -> Option<[u8; 32]> {
     use std::time::{Duration, Instant};
     static STATE: std::sync::Mutex<(Option<[u8; 32]>, Option<Instant>)> = std::sync::Mutex::new((None, None));
     let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    if s.0.is_some() {
+        return s.0;
+    }
+    // (Somebody else may have got it since.)
+    s.0 = crate::data::keys::known(crate::data::keys::DATA);
     if s.0.is_some() {
         return s.0;
     }
@@ -244,11 +224,12 @@ mod tests {
         // The keyring answers with another key: set aside, a new file starts.
         TEST_KEY.with(|k| k.set(Some([8; 32])));
         assert_eq!(read(&p), Read::Missing);
-        assert!(!p.exists());
-        assert_eq!(std::fs::read(sibling(&p, ".unreadable")).unwrap(), sealed);
+        let kept: Vec<_> = std::fs::read_dir(&d).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().contains(".unreadable-")).map(|e| std::fs::read(e.path()).unwrap()).collect();
+        assert_eq!(kept, [sealed]);
         write(&p, b"new").unwrap();
         assert_eq!(read(&p), Read::Data(b"new".to_vec()));
         delete(&p);
+        crate::intact::forget(&d);
         assert!(std::fs::read_dir(&d).unwrap().next().is_none());
         std::fs::remove_dir_all(&d).ok();
     }

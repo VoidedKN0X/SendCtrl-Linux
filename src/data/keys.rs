@@ -63,6 +63,11 @@ pub fn get(kind: &'static str, create: bool) -> Result<Option<[u8; 32]>, ()> {
     Ok(key)
 }
 
+/// The key `kind` if the keyring has given it already (never asks).
+pub fn known(kind: &'static str) -> Option<[u8; 32]> {
+    CACHE.lock().ok().and_then(|c| c.as_ref().and_then(|m| m.get(kind).copied()))
+}
+
 fn get_or_make(create: bool, ask: impl Fn(Secret) -> Result<Option<Vec<u8>>, ()>, label: &str) -> Result<Option<[u8; 32]>, ()> {
     let read = |b: Vec<u8>| std::str::from_utf8(&b).ok().and_then(unb64).and_then(|b| <[u8; 32]>::try_from(b.as_slice()).ok());
     if let Some(b) = ask(Secret::Get)? {

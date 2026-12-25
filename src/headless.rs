@@ -39,8 +39,8 @@ pub fn run(args: &[String]) -> i32 {
         p.quick_save = "on".into();
     }
     let cfg = crate::data::prefs::engine_config(&p);
-    let crate::data::identity::Loaded::Ready(id, _) = crate::data::identity::load_or_create() else {
-        eprintln!("the keyring didn't answer");
+    let crate::data::identity::Loaded::Ready(id, _) = crate::data::identity::load(false) else {
+        eprintln!("the keyring didn't answer, or the saved identity can't be used");
         return 1;
     };
     let (tx, rx) = async_channel::unbounded();

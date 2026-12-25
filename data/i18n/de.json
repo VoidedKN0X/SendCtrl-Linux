@@ -301,5 +301,20 @@
 "Source code": "Quellcode",
 "Support SendCtrl": "SendCtrl unterstützen",
 "This file is from a newer SendCtrl. Update the app first.": "Diese Datei stammt von einem neueren SendCtrl. Aktualisiere zuerst die App.",
-"This isn't a SendCtrl settings file": "Das ist keine Einstellungsdatei von SendCtrl"
+"This isn't a SendCtrl settings file": "Das ist keine Einstellungsdatei von SendCtrl",
+"This phone's identity can't be read": "Die Identität dieses Telefons ist nicht lesbar",
+"Other devices know this phone by it, so SendCtrl doesn't replace it by itself. Until it can be read again, nothing can be sent or received. Nothing was deleted.": "Andere Geräte erkennen dieses Telefon daran, deshalb ersetzt SendCtrl sie nicht von selbst. Bis sie wieder lesbar ist, kann nichts gesendet oder empfangen werden. Es wurde nichts gelöscht.",
+"Try again": "Erneut versuchen",
+"New identity": "Neue Identität",
+"Make a new identity?": "Neue Identität erstellen?",
+"Other devices then see this phone as a new one. Where it was a favourite, it has to be added again. The old file is kept.": "Andere Geräte sehen dieses Telefon danach als ein neues. Wo es ein Favorit war, muss es neu hinzugefügt werden. Die alte Datei bleibt erhalten.",
+"It still can't be read": "Sie ist weiterhin nicht lesbar",
+"Waiting for the keyring": "Warten auf den Schlüsselbund",
+"It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and SendCtrl goes on by itself as soon as it answers.": "Es ist unklar, ob die App-Sperre an ist, weil ihre Datei nicht gelesen werden konnte. Der Schlüsselbund dieses Telefons weiß es, und SendCtrl macht von selbst weiter, sobald er antwortet.",
+"Unlocked, but this couldn't be saved. Is this phone's storage full?": "Entsperrt, aber das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
+"Something saved couldn't be read": "Etwas Gespeichertes konnte nicht gelesen werden",
+"What couldn't be read was not deleted.": "Was nicht gelesen werden konnte, wurde nicht gelöscht.",
+"Settings: some are back to what they were at the start, and this phone is only visible while Receive is open. Check them, also your favourites and the receive PIN.": "Einstellungen: Einige sind wieder wie am Anfang, und dieses Telefon ist nur sichtbar, während „Empfangen“ geöffnet ist. Prüfe sie, auch deine Favoriten und die Empfangs-PIN.",
+"The receive history: entries may be missing. The files you received are still where they were saved.": "Der Empfangsverlauf: Einträge können fehlen. Die empfangenen Dateien liegen noch dort, wo sie gespeichert wurden.",
+"App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-Sperre: Was sie gespeichert hatte, war beschädigt, deshalb ist die Sperre jetzt aus. Lege wieder eine PIN fest."
 }

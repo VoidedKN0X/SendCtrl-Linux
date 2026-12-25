@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::intact::{self, State};
 use crate::net::{self, DeviceType, QuickSave};
 
 /// A device you starred: requests from it can be accepted by themselves (Quick save: favourites).
@@ -172,28 +173,26 @@ fn path() -> PathBuf {
 }
 
 pub fn load() -> Prefs {
-    let p: Option<Prefs> = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok());
-    match p {
-        Some(p) => p,
-        None => {
-            // Keep the first random alias and token.
-            let p = Prefs::default();
+    let (mut p, state) = intact::load_checked::<Prefs>(&path());
+    match state {
+        State::Good => {}
+        // Keep the first random alias and token.
+        State::Missing => save_file(&p),
+        _ => {
+            // Who may see this phone, and the receive PIN, can be what couldn't be read: the stricter choice.
+            p.visible_only_open = true;
+            p.quick_save = "off".into();
+            p.web_auto_accept = false;
+            p.require_pin |= !p.pin_sealed.is_empty();
             save_file(&p);
-            p
         }
     }
+    p
 }
 
 fn save_file(p: &Prefs) {
-    let path = path();
-    if let Some(d) = path.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
     if let Ok(j) = serde_json::to_vec_pretty(p) {
-        let tmp = path.with_extension("json.tmp");
-        if crate::data::write_private(&tmp, &j).is_ok() {
-            let _ = std::fs::rename(&tmp, &path);
-        }
+        let _ = intact::write(&path(), &j);
     }
 }
 

@@ -9,6 +9,7 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 
 use crate::data::sealed;
+use crate::intact::{self, State};
 
 const MAX: usize = 500;
 /// One reader or writer at a time. Holds what arrived while the file couldn't be opened (sealed,
@@ -58,10 +59,24 @@ pub fn list() -> Vec<Entry> {
     read(&mut waiting).unwrap_or_else(|| waiting.clone())
 }
 
+/// [list] for the screens: read on a thread, as the keyring may take its time.
+pub async fn load() -> Vec<Entry> {
+    gtk::gio::spawn_blocking(list).await.unwrap_or_default()
+}
+
 /// The history; None while its file can't be opened (then nothing is written).
 fn read(waiting: &mut Vec<Entry>) -> Option<Vec<Entry>> {
     let mut v: Vec<Entry> = match sealed::read(&file()) {
-        sealed::Read::Data(b) => serde_json::from_slice(&b).unwrap_or_default(),
+        sealed::Read::Data(b) => match intact::parse::<Vec<Entry>>(&file(), &b) {
+            (_, State::Untouchable) => return None,
+            (v, state) => {
+                // (The file as it was is kept.)
+                if state == State::Damaged {
+                    write(&v);
+                }
+                v
+            }
+        },
         sealed::Read::Missing => vec![],
         sealed::Read::Locked => return None,
     };
@@ -138,14 +153,21 @@ pub fn clear() {
     let mut waiting = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     waiting.clear();
     sealed::delete(&file());
+    if let Some(d) = file().parent() {
+        intact::forget(d);
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// (What waits in memory is one list for the whole app.)
+    static ONE: Mutex<()> = Mutex::new(());
+
     #[test]
     fn sealed_on_disk_moved_from_plain_and_kept_while_locked() {
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
         let d = std::env::temp_dir().join(format!("sendctrl-history-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
@@ -182,6 +204,31 @@ mod tests {
         clear();
         assert!(list().is_empty());
         assert!(!file().exists());
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn a_damaged_history_keeps_what_can_be_read_and_the_file() {
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+        let d = std::env::temp_dir().join(format!("sendctrl-history-damaged-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        TEST_FILE.with(|f| f.replace(Some(d.join("history.json"))));
+        let copies = || std::fs::read_dir(&d).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().contains(".unreadable-")).count();
+        // One row of another shape costs only itself.
+        sealed::write(&file(), br#"[{"id":"1","kind":"message","text":"one"},7,{"id":"3","kind":"message","text":"three"}]"#).unwrap();
+        assert_eq!(list().iter().map(|e| e.text.as_str()).collect::<Vec<_>>(), ["one", "three"]);
+        assert_eq!(copies(), 1);
+        add_message("Sam's phone", "four");
+        assert_eq!((list().len(), copies()), (3, 1));
+        // Cut off: nothing is left of it, the file is kept, and what comes next is saved.
+        let disk = std::fs::read(file()).unwrap();
+        std::fs::write(file(), &disk[..disk.len() / 2]).unwrap();
+        assert!(list().is_empty());
+        add_message("Sam's phone", "five");
+        assert_eq!((list().len(), copies()), (1, 2));
+        clear();
+        assert_eq!(std::fs::read_dir(&d).unwrap().count(), 0);
         std::fs::remove_dir_all(&d).ok();
     }
 }

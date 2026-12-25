@@ -66,6 +66,7 @@ pub fn run() -> bool {
         return false;
     }
     test_kill("unlocked");
+    crate::intact::forget(&prefs::dir());
     cancel();
     true
 }

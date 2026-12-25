@@ -155,14 +155,23 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     }
     let fill = {
         let (w, list, stack, clear) = (win.clone(), list.clone(), stack.clone(), clear.clone());
+        let nr = std::rc::Rc::new(std::cell::Cell::new(0u32));
         move || {
-            list.remove_all();
-            let items = history::list();
-            stack.set_visible_child_name(if items.is_empty() { "empty" } else { "list" });
-            clear.set_sensitive(!items.is_empty());
-            for e in items {
-                list.append(&entry_row(&w, &e));
-            }
+            let (w, list, stack, clear, nr) = (w.clone(), list.clone(), stack.clone(), clear.clone(), nr.clone());
+            nr.set(nr.get() + 1);
+            let this = nr.get();
+            crate::rt::spawn_local(async move {
+                let items = history::load().await;
+                if nr.get() != this {
+                    return;
+                }
+                list.remove_all();
+                stack.set_visible_child_name(if items.is_empty() { "empty" } else { "list" });
+                clear.set_sensitive(!items.is_empty());
+                for e in items {
+                    list.append(&entry_row(&w, &e));
+                }
+            });
         }
     };
     fill();
