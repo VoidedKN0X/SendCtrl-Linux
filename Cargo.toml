@@ -1,6 +1,6 @@
 [package]
 name = "sendctrl"
-version = "1.0.16"
+version = "1.0.17"
 edition = "2024"
 license = "GPL-3.0-only"
 description = "SendCtrl for Linux phones: LocalSend-compatible file and text sharing (GTK4/libadwaita)"

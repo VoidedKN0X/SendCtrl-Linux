@@ -4,6 +4,10 @@ What changed in each release of SendCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SendCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-26)
+
+With a receive PIN and a keyring that doesn't answer, SendCtrl could stand still for up to 15 seconds. Now it stays usable, says why it isn't receiving yet and goes on by itself. SendCtrl also says so when a setting can't be saved, for example because the phone's storage is full; the receive PIN then stays as it was. Turning on fingerprint unlock asks for your PIN first. Tried on the phone with made-up data: a silent keyring, turning the receive PIN on and off with full storage, and the update from 1.0.16 with a PIN. A history entry that can't be saved was only checked by automatic tests, and the fingerprint part with a stand-in reader, not with a real finger.
+
 ## v1.0.16 (2026-12-25)
 
 The keys of the PIN page stay in place while its text changes; at large text, taps could miss. Messages at large text get shorter lines, so none is cut off. New: short vibrations on tabs, switches and PIN keys, and a firmer one for a wrong PIN, in the same places as on Android. They follow the phone's own feedback setting. Fingerprint not tried.
