@@ -53,6 +53,8 @@ SendCtrl is not made by or affiliated with the LocalSend project.
 
 **Privacy**: no analytics, no tracking, no internet. SendCtrl only talks to devices on your network. The certificate's private key, the receive PIN and the receive history (who sent what, and the messages' text) are stored encrypted with a key kept in the keyring (gnome-keyring), as in the Android app; without a keyring the history is a plain file only you can read. The app lock's PIN is never stored.
 
+**Short vibrations** when you switch tabs, flip a switch, scan the network or type your PIN; a firmer one after a wrong PIN. They follow the phone's own feedback setting (feedbackd): on silent nothing vibrates. The app has no switch of its own for them.
+
 English, Dutch, French and German, following the phone's language.
 
 ## Install
