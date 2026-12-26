@@ -1,4 +1,5 @@
 {
+ "Touch the fingerprint sensor": "Touchez le capteur d'empreintes",
 "This phone's keyring isn't answering, so SendCtrl can't receive yet. It goes on by itself when the keyring answers.": "Le trousseau de clés de ce téléphone ne répond pas, SendCtrl ne peut donc pas encore recevoir. Tout reprend dès que le trousseau répond.",
 "The PIN you chose can't be read any more, so nobody can send to you. Turn this off and on to choose a new one": "Le code que vous avez choisi ne peut plus être lu, personne ne peut donc vous envoyer de fichiers. Désactivez puis réactivez cette option pour en choisir un nouveau",
 "This phone's keyring didn't answer, so the lock is still on. Try again.": "Le trousseau de clés de ce téléphone n'a pas répondu, le verrouillage est donc toujours actif. Réessayez.",
@@ -316,5 +317,7 @@
 "What couldn't be read was not deleted.": "Ce qui n'a pas pu être lu n'a pas été supprimé.",
 "Settings: some are back to what they were at the start, and this phone is only visible while Receive is open. Check them, also your favourites and the receive PIN.": "Paramètres : certains sont revenus à leur valeur de départ, et ce téléphone n'est visible que lorsque Recevoir est ouvert. Vérifiez-les, ainsi que vos favoris et le code PIN de réception.",
 "The receive history: entries may be missing. The files you received are still where they were saved.": "L'historique de réception : il peut manquer des entrées. Les fichiers reçus sont toujours là où ils ont été enregistrés.",
-"App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "Verrouillage de l'appli : ses données étaient abîmées, le verrouillage est donc désactivé. Choisissez de nouveau un code PIN."
+"App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "Verrouillage de l'appli : ses données étaient abîmées, le verrouillage est donc désactivé. Choisissez de nouveau un code PIN.",
+"This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?",
+"The PIN can't be read yet, because this phone's keyring isn't answering. Until then nobody can send to you.": "Le code PIN ne peut pas encore être lu, car le trousseau de clés de ce téléphone ne répond pas. En attendant, personne ne peut rien t'envoyer."
 }

@@ -1,4 +1,5 @@
 {
+"Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor",
  "1 item": "1 Element",
  "1 item shared · plain HTTP, as browsers don't accept this phone's certificate": "1 Element geteilt · einfaches HTTP, weil Browser das Zertifikat dieses Telefons nicht akzeptieren",
  "A browser wants the shared files": "Ein Browser möchte die geteilten Dateien",
@@ -237,5 +238,7 @@
  "OK": "OK",
  "Settings: some are back to what they were at the start, and this phone is only visible while Receive is open. Check them, also your favourites and the receive PIN.": "Einstellungen: Einige sind wieder wie am Anfang, und dieses Telefon ist nur sichtbar, während „Empfangen“ geöffnet ist. Prüfe sie, auch deine Favoriten und die Empfangs-PIN.",
  "The receive history: entries may be missing. The files you received are still where they were saved.": "Der Empfangsverlauf: Einträge können fehlen. Die empfangenen Dateien liegen noch dort, wo sie gespeichert wurden.",
- "App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-Sperre: Was sie gespeichert hatte, war beschädigt, deshalb ist die Sperre jetzt aus. Lege wieder eine PIN fest."
+ "App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-Sperre: Was sie gespeichert hatte, war beschädigt, deshalb ist die Sperre jetzt aus. Lege wieder eine PIN fest.",
+"This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
+"The PIN can't be read yet, because this phone's keyring isn't answering. Until then nobody can send to you.": "Die PIN kann noch nicht gelesen werden, weil der Schlüsselbund dieses Telefons nicht antwortet. Bis dahin kann dir niemand etwas senden."
 }

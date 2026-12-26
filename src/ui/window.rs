@@ -289,12 +289,13 @@ impl Window {
     /// received or a request waits for an answer it counts as open, so leaving the tab never cuts
     /// a transfer off; it is looked at again when that ends.
     pub fn sync_receive_open(&self) {
+        crate::data::prefs::ask_pin_again();
         let p = crate::data::prefs::load();
         let showing = self.0.win.is_active() && self.0.win.is_visible() && home::on_receive_tab();
         let busy = self.0.transfers.borrow().values().any(|t| t.incoming && !t.state.ended()) || !self.0.pending_requests.borrow().is_empty();
         let open = showing || (busy && crate::data::prefs::receive_open());
         if crate::data::prefs::set_receive_open(open) && p.visible_only_open {
-            self.engine().set_config(crate::data::prefs::engine_config(&p));
+            crate::data::prefs::apply(&self.engine(), &p);
         }
     }
 
@@ -413,7 +414,7 @@ impl Window {
     /// Favourites changed: tell the engine (quick save from favourites) and the screens.
     pub fn favorites_changed(&self) {
         let p = crate::data::prefs::load();
-        self.engine().set_config(crate::data::prefs::engine_config(&p));
+        crate::data::prefs::apply(&self.engine(), &p);
         self.changed(Changed::Favorites);
     }
 
@@ -425,7 +426,7 @@ impl Window {
         let fp = d.fingerprint.clone();
         let fav = crate::data::prefs::Favorite { fingerprint: fp.clone(), alias: d.alias.clone(), ip: d.ip.clone(), port: d.port, https: d.https, kind: d.kind.as_str().into() };
         let added = Cell::new(false);
-        crate::data::prefs::update(|p| {
+        let (_, ok) = crate::data::prefs::change(|p| {
             if p.favorites.iter().any(|f| f.fingerprint == fp) {
                 p.favorites.retain(|f| f.fingerprint != fp);
             } else {
@@ -433,7 +434,9 @@ impl Window {
                 added.set(true);
             }
         });
-        self.toast(if added.get() { t("Added to favourites") } else { t("Removed from favourites") });
+        if ok {
+            self.toast(if added.get() { t("Added to favourites") } else { t("Removed from favourites") });
+        }
         self.favorites_changed();
     }
 }

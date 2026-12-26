@@ -96,6 +96,10 @@ pub fn read(path: &Path) -> Read {
 /// Replaces [path] with [plain], sealed (as it is without a keyring). Callers don't call this after
 /// [Read::Locked].
 pub fn write(path: &Path, plain: &[u8]) -> std::io::Result<()> {
+    #[cfg(test)]
+    if TEST_FULL.with(|f| f.get()) {
+        return Err(std::io::ErrorKind::StorageFull.into());
+    }
     match key() {
         Some(k) => crate::intact::write(path, &seal(&k, plain)),
         None => crate::intact::write(path, plain),
@@ -120,6 +124,7 @@ pub fn delete(path: &Path) {
 thread_local! {
     /// The data key of the test that runs on this thread (None: no keyring). Unit tests never
     /// touch a real keyring.
+    pub static TEST_FULL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     pub static TEST_KEY: std::cell::Cell<Option<[u8; 32]>> = const { std::cell::Cell::new(Some([7u8; 32])) };
 }
 

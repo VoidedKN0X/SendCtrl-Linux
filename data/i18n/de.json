@@ -1,4 +1,5 @@
 {
+ "Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor",
 "This phone's keyring isn't answering, so SendCtrl can't receive yet. It goes on by itself when the keyring answers.": "Der Schlüsselbund dieses Telefons antwortet nicht, daher kann SendCtrl noch nichts empfangen. Es geht von selbst weiter, sobald der Schlüsselbund antwortet.",
 "The PIN you chose can't be read any more, so nobody can send to you. Turn this off and on to choose a new one": "Die von dir gewählte PIN kann nicht mehr gelesen werden, daher kann dir niemand etwas senden. Schalte dies aus und wieder ein, um eine neue zu wählen",
 "This phone's keyring didn't answer, so the lock is still on. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher ist die Sperre noch an. Versuche es erneut.",
@@ -316,5 +317,7 @@
 "What couldn't be read was not deleted.": "Was nicht gelesen werden konnte, wurde nicht gelöscht.",
 "Settings: some are back to what they were at the start, and this phone is only visible while Receive is open. Check them, also your favourites and the receive PIN.": "Einstellungen: Einige sind wieder wie am Anfang, und dieses Telefon ist nur sichtbar, während „Empfangen“ geöffnet ist. Prüfe sie, auch deine Favoriten und die Empfangs-PIN.",
 "The receive history: entries may be missing. The files you received are still where they were saved.": "Der Empfangsverlauf: Einträge können fehlen. Die empfangenen Dateien liegen noch dort, wo sie gespeichert wurden.",
-"App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-Sperre: Was sie gespeichert hatte, war beschädigt, deshalb ist die Sperre jetzt aus. Lege wieder eine PIN fest."
+"App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-Sperre: Was sie gespeichert hatte, war beschädigt, deshalb ist die Sperre jetzt aus. Lege wieder eine PIN fest.",
+"This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
+"The PIN can't be read yet, because this phone's keyring isn't answering. Until then nobody can send to you.": "Die PIN kann noch nicht gelesen werden, weil der Schlüsselbund dieses Telefons nicht antwortet. Bis dahin kann dir niemand etwas senden."
 }

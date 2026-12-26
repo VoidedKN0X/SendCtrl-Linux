@@ -28,6 +28,18 @@ fn changed(win: &Window) {
     win.changed(Changed::Server);
 }
 
+/// A change of the receive PIN; false (and everything as it was) when it couldn't be saved.
+fn change_pin(win: &Window, f: impl FnOnce(&mut prefs::Prefs)) -> bool {
+    let ok = prefs::change_if_saved(f);
+    changed(win);
+    if !ok {
+        // The switch goes back to what the file says: not before its own tap is dealt with, that would undo it.
+        let w = win.clone();
+        glib::idle_add_local_once(move || w.changed(Changed::Prefs));
+    }
+    ok
+}
+
 /// Asks for the PIN other devices must enter to send to you.
 pub fn set_receive_pin(win: &Window, done: impl Fn(bool) + 'static) {
     let entry = gtk::PasswordEntry::builder().show_peek_icon(true).activates_default(true).build();
@@ -39,31 +51,45 @@ pub fn set_receive_pin(win: &Window, done: impl Fn(bool) + 'static) {
     d.set_default_response(Some("ok"));
     let w = win.clone();
     let e2 = entry.clone();
+    let done = std::rc::Rc::new(done);
     d.connect_response(None, move |_, r| {
         let pin = entry.text().trim().to_string();
         if r != "ok" || pin.is_empty() {
             done(false);
             return;
         }
-        match keys::encrypt_secret(&pin) {
-            Ok(sealed) => {
-                prefs::update(|p| {
-                    p.pin_sealed = sealed.clone();
-                    p.require_pin = true;
-                });
-                changed(&w);
-                done(true);
+        let (w, done) = (w.clone(), done.clone());
+        // (On a thread: a keyring that says nothing is waited for.)
+        rt::spawn_local(async move {
+            match gio::spawn_blocking(move || keys::encrypt_secret(&pin).map_err(|e| e.to_string())).await {
+                Ok(Ok(sealed)) => {
+                    let ok = change_pin(&w, move |p| {
+                        p.pin_sealed = sealed;
+                        p.require_pin = true;
+                    });
+                    done(ok);
+                }
+                Ok(Err(e)) => {
+                    w.toast(&e);
+                    done(false);
+                }
+                Err(_) => done(false),
             }
-            Err(e) => {
-                w.toast(&e.to_string());
-                done(false);
-            }
-        }
+        });
     });
     d.present(Some(win.widget()));
     gtk::glib::idle_add_local_once(move || {
         e2.grab_focus();
     });
+}
+
+/// The text under "Require PIN".
+fn pin_note(win: &Window) -> &'static str {
+    match prefs::receive_pin_state(&prefs::load()) {
+        prefs::ReceivePin::Lost if !win.engine().held() => t("The PIN you chose can't be read any more, so nobody can send to you. Turn this off and on to choose a new one"),
+        prefs::ReceivePin::NotYet => t(prefs::PIN_NOT_YET),
+        _ => t("Senders must enter a PIN you choose"),
+    }
 }
 
 fn receive_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
@@ -82,7 +108,7 @@ fn receive_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
             prefs::set_autostart(p.background && !on);
         }
         set_hold(w.app(), p.background && !on);
-        w.engine().set_config(prefs::engine_config(&p));
+        prefs::apply(&w.engine(), &p);
         changed(&w);
     }));
     let w = win.clone();
@@ -99,7 +125,7 @@ fn receive_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
         },
     ));
     let w = win.clone();
-    let pin_row = switch_row(t("Require PIN"), Some(if p.require_pin && !win.engine().held() && prefs::receive_pin(p).is_none() { t("The PIN you chose can't be read any more, so nobody can send to you. Turn this off and on to choose a new one") } else { t("Senders must enter a PIN you choose") }), Some("dialog-password-symbolic"), p.require_pin, move |on| {
+    let pin_row = switch_row(t("Require PIN"), Some(pin_note(win)), Some("dialog-password-symbolic"), p.require_pin, move |on| {
         let cur = prefs::load().require_pin;
         if on == cur {
             return;
@@ -112,17 +138,18 @@ fn receive_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
                 }
             });
         } else {
-            prefs::update(|p| {
+            change_pin(&w, |p| {
                 p.require_pin = false;
                 p.pin_sealed.clear();
             });
-            changed(&w);
         }
     });
     {
         let weak = pin_row.downgrade();
+        let w = win.clone();
         win.subscribe(&pin_row, move |c| {
             let Some(r) = weak.upgrade() else { return false };
+            r.set_subtitle(&widgets::glib_escape(pin_note(&w)));
             if *c == Changed::Prefs {
                 let on = prefs::load().require_pin;
                 if r.is_active() != on {
@@ -342,12 +369,31 @@ fn privacy_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
         rt::spawn_local(async move {
             if !lock_ui::fingerprint_available().await {
                 w.toast(t("Set up a fingerprint on this phone first"));
-            } else if !(lock_ui::verify_fingerprint().await && lock::enable_biometric(&lock_ui::fingers().await.unwrap_or_default())) {
-                w.toast(t("Couldn't set up fingerprint unlock"));
+                return w.changed(Changed::Prefs);
             }
+            // (Left without the PIN: the row is right again when this page shows, below.)
+            let w2 = w.clone();
+            lock_ui::pin_request(&w, lock_ui::Request::Fingerprint, move || {
+                let (w, at) = (w2.clone(), lock::locks());
+                w.toast(t("Touch the fingerprint sensor"));
+                rt::spawn_local(async move {
+                    let ok = lock_ui::verify_fingerprint_since(at).await && lock::enable_biometric(&lock_ui::fingers().await.unwrap_or_default());
+                    if !ok && lock::locks() == at {
+                        w.toast(t("Couldn't set up fingerprint unlock"));
+                    }
+                    w.changed(Changed::Prefs);
+                });
+            });
         });
     });
     bio.connect_map(|r| r.set_active(lock::biometric_enabled()));
+    let weak = bio.downgrade();
+    win.subscribe(&bio, move |c| {
+        if let (Changed::Prefs, Some(r)) = (c, weak.upgrade()) {
+            r.set_active(lock::biometric_enabled());
+        }
+        weak.upgrade().is_some()
+    });
     sw.bind_property("active", &bio, "visible").sync_create().build();
     g.add(&bio);
     let again = choice_row(
@@ -459,7 +505,7 @@ fn restore_question(win: &Window, file: &gio::File, anchor: glib::WeakRef<adw::A
     let w = win.clone();
     widgets::confirm(win.widget(), t("Replace your settings?"), Some(&body), t("Replace"), false, move || {
         let p = backup::apply(&b, &prefs::load());
-        prefs::save(&p);
+        let ok = prefs::save(&p);
         crate::theme::apply(&p.theme);
         crate::theme::set_options(p.system_accent, p.reduce_transparency);
         set_hold(w.app(), p.background && !p.visible_only_open);
@@ -469,7 +515,9 @@ fn restore_question(win: &Window, file: &gio::File, anchor: glib::WeakRef<adw::A
         if let Some(col) = anchor.upgrade().and_then(|a| a.ancestor(adw::PreferencesGroup::static_type())).and_then(|g| g.parent()).and_downcast::<gtk::Box>() {
             fill(&w, &col);
         }
-        w.toast(t("Settings restored"));
+        if ok {
+            w.toast(t("Settings restored"));
+        }
     });
 }
 

@@ -28,6 +28,7 @@ mod i18n;
 mod intact;
 mod net;
 mod rt;
+mod saved;
 mod theme;
 mod ui;
 
@@ -96,7 +97,7 @@ fn startup(app: &adw::Application) {
                 w.i().identity_saved.set(saved);
                 w.engine().go_on(id);
                 // The receive PIN can be read now, too.
-                w.engine().set_config(data::prefs::engine_config(&data::prefs::load()));
+                data::prefs::apply(&w.engine(), &data::prefs::load());
                 w.changed(ui::window::Changed::Server);
                 w.changed(ui::window::Changed::Prefs);
             }
@@ -110,6 +111,12 @@ fn startup(app: &adw::Application) {
     let saved = identity.as_ref().is_none_or(|(_, saved)| *saved);
     let (tx, rx) = async_channel::unbounded();
     let engine = match identity {
+        Some((id, _)) if p.require_pin && data::keys::known(data::keys::DATA).is_none() => {
+            // A new identity, and a keyring that says nothing: no PIN is right until it answers.
+            let e = net::Engine::start(data::prefs::closed_config(&p), id, p.http_token.clone(), tx);
+            data::prefs::apply(&e, &p);
+            e
+        }
         Some((id, _)) => net::Engine::start(data::prefs::engine_config(&p), id, p.http_token.clone(), tx),
         None => {
             let stand_in = net::tls::Identity::generate().expect("certificate");
@@ -128,6 +135,15 @@ fn startup(app: &adw::Application) {
         ui::lock::lock_screen(&win);
     }
     ui::window::tell_unreadable(win.widget());
+    saved::on_failure(|| {
+        let Some(w) = ui::window::Window::current() else { return false };
+        let now = w.widget().is_visible() && !w.locked();
+        if now {
+            w.toast(i18n::t("This couldn't be saved. Is this phone's storage full?"));
+        }
+        now
+    });
+    saved::later();
     // "Visible only while Receive is open" leaves nothing to do without a window.
     if p.background && !p.visible_only_open {
         ui::settings::set_hold(app, true);

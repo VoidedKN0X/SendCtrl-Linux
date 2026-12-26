@@ -1,4 +1,5 @@
 {
+"Touch the fingerprint sensor": "Raak de vingerafdruksensor aan",
  "1 item": "1 item",
  "1 item shared · plain HTTP, as browsers don't accept this phone's certificate": "1 item gedeeld · gewone HTTP, want browsers aanvaarden het certificaat van deze telefoon niet",
  "A browser wants the shared files": "Een browser wil de gedeelde bestanden",
@@ -237,5 +238,7 @@
  "OK": "OK",
  "Settings: some are back to what they were at the start, and this phone is only visible while Receive is open. Check them, also your favourites and the receive PIN.": "Instellingen: sommige staan weer zoals in het begin, en deze telefoon is alleen zichtbaar terwijl Ontvangen open is. Kijk ze na, ook je favorieten en de pincode voor ontvangen.",
  "The receive history: entries may be missing. The files you received are still where they were saved.": "De ontvangstgeschiedenis: er kunnen items ontbreken. De bestanden die je ontving, staan nog waar ze zijn opgeslagen.",
- "App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-vergrendeling: wat ervan was opgeslagen, was beschadigd, dus de vergrendeling staat nu uit. Stel opnieuw een pincode in."
+ "App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-vergrendeling: wat ervan was opgeslagen, was beschadigd, dus de vergrendeling staat nu uit. Stel opnieuw een pincode in.",
+"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+"The PIN can't be read yet, because this phone's keyring isn't answering. Until then nobody can send to you.": "De pincode kan nog niet worden gelezen, omdat de sleutelbos van deze telefoon niet antwoordt. Tot dan kan niemand je iets sturen."
 }

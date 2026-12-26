@@ -74,7 +74,8 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
             while let Some(c) = status_box.first_child() {
                 status_box.remove(&c);
             }
-            let on = w.i().server_running.get();
+            let not_yet = prefs::receive_pin_state(&prefs::load()) == prefs::ReceivePin::NotYet;
+            let on = w.i().server_running.get() && !not_yet;
             status_box.append(&widgets::status(if on { t("Ready to receive") } else { t("Not receiving") }, on));
             for x in [ring.upcast_ref::<gtk::Widget>(), radar.upcast_ref()] {
                 if on {
@@ -97,6 +98,8 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
                 t("Receiving is off in Settings.").to_string()
             } else if !c.receive {
                 t("Visible only while this screen is open.").to_string()
+            } else if not_yet {
+                t(prefs::PIN_NOT_YET).to_string()
             } else if !w.i().multicast_ok.get() {
                 t("Not connected to a network. Others can't find this phone until it joins Wi-Fi or a hotspot.").to_string()
             } else if prefs::load().visible_only_open {

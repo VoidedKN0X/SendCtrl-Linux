@@ -72,7 +72,7 @@ fn read(waiting: &mut Vec<Entry>) -> Option<Vec<Entry>> {
             (v, state) => {
                 // (The file as it was is kept.)
                 if state == State::Damaged {
-                    write(&v);
+                    let _ = write(&v);
                 }
                 v
             }
@@ -81,26 +81,33 @@ fn read(waiting: &mut Vec<Entry>) -> Option<Vec<Entry>> {
         sealed::Read::Locked => return None,
     };
     if !waiting.is_empty() {
-        v.splice(0..0, waiting.drain(..));
+        v.splice(0..0, waiting.iter().cloned());
         v.truncate(MAX);
-        write(&v);
+        // (Not saved: it goes on waiting.)
+        if write(&v).is_ok() {
+            waiting.clear();
+        }
     }
     Some(v)
 }
 
-fn write(v: &[Entry]) {
-    if let Ok(j) = serde_json::to_vec(v) {
-        let _ = sealed::write(&file(), &j);
-    }
+fn write(v: &[Entry]) -> std::io::Result<()> {
+    sealed::write(&file(), &serde_json::to_vec(v)?)
 }
 
 fn add(e: Entry) {
     let mut waiting = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     match read(&mut waiting) {
         Some(mut v) => {
-            v.insert(0, e);
+            v.insert(0, e.clone());
             v.truncate(MAX);
-            write(&v);
+            // What arrived isn't lost with a full storage: it waits, as with a silent keyring.
+            if crate::saved::tell(write(&v)) {
+                waiting.clear();
+            } else {
+                waiting.insert(0, e);
+                waiting.truncate(MAX);
+            }
         }
         None => {
             waiting.insert(0, e);
@@ -131,14 +138,19 @@ pub fn add_message(sender: &str, text: &str) {
     add(Entry { id: uuid::Uuid::new_v4().to_string(), kind: "message".into(), sender: sender.into(), time: now(), text: text.into(), size: text.len() as u64, mime: "text/plain".into(), ..Default::default() });
 }
 
-/// Removes the entry; with `delete_file` the received file too.
+/// Removes the entry; with `delete_file` the received file too. When the history can't be saved both
+/// stay (that is said).
 pub fn remove(id: &str, delete_file: bool) {
     let mut waiting = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let gone = match read(&mut waiting) {
-        Some(mut v) => v.iter().position(|e| e.id == id).map(|i| {
+        Some(mut v) => v.iter().position(|e| e.id == id).and_then(|i| {
             let e = v.remove(i);
-            write(&v);
-            e
+            if !crate::saved::tell(write(&v)) {
+                return None;
+            }
+            // (What waited is in what was just saved.)
+            waiting.clear();
+            Some(e)
         }),
         None => waiting.iter().position(|e| e.id == id).map(|i| waiting.remove(i)),
     };
@@ -153,6 +165,9 @@ pub fn clear() {
     let mut waiting = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     waiting.clear();
     sealed::delete(&file());
+    if file().symlink_metadata().is_ok() {
+        crate::saved::tell(Err::<(), ()>(()));
+    }
     if let Some(d) = file().parent() {
         intact::forget(d);
     }
@@ -204,6 +219,37 @@ mod tests {
         clear();
         assert!(list().is_empty());
         assert!(!file().exists());
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn with_a_full_storage_nothing_is_lost_or_deleted() {
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+        let d = std::env::temp_dir().join(format!("sendctrl-history-full-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        TEST_FILE.with(|f| f.replace(Some(d.join("history.json"))));
+        let got = d.join("holiday.jpg");
+        std::fs::write(&got, b"x").unwrap();
+        add_file("Sam's phone", &got, 1, "image/jpeg");
+        let id = list()[0].id.clone();
+        let full = |on| sealed::TEST_FULL.with(|f| f.set(on));
+        full(true);
+        // What arrives is shown, once, and waits.
+        add_message("Sam's phone", "one");
+        add_message("Sam's phone", "two");
+        let texts = || list().iter().map(|e| e.text.clone()).collect::<Vec<_>>();
+        assert_eq!(texts(), ["two", "one", ""]);
+        // Its row can't go, so the file stays too.
+        remove(&id, true);
+        assert_eq!((list().len(), got.exists()), (3, true));
+        full(false);
+        add_message("Sam's phone", "three");
+        assert_eq!(texts(), ["three", "two", "one", ""]);
+        assert!(LOCK.lock().unwrap().is_empty());
+        remove(&id, true);
+        assert_eq!((texts(), got.exists()), (vec!["three".to_string(), "two".into(), "one".into()], false));
+        clear();
         std::fs::remove_dir_all(&d).ok();
     }
 

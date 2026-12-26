@@ -177,7 +177,9 @@ pub fn load() -> Prefs {
     match state {
         State::Good => {}
         // Keep the first random alias and token.
-        State::Missing => save_file(&p),
+        State::Missing => {
+            save_file(&p);
+        }
         _ => {
             // Who may see this phone, and the receive PIN, can be what couldn't be read: the stricter choice.
             p.visible_only_open = true;
@@ -190,17 +192,39 @@ pub fn load() -> Prefs {
     p
 }
 
-fn save_file(p: &Prefs) {
-    if let Ok(j) = serde_json::to_vec_pretty(p) {
-        let _ = intact::write(&path(), &j);
-    }
+/// False: not saved, and that is said (saved.rs).
+fn save_file(p: &Prefs) -> bool {
+    crate::saved::json(p, |b| intact::write(&path(), b))
 }
 
 /// Saves, updates the running engine, autostart and the "Open with" entry.
-pub fn save(p: &Prefs) {
-    save_file(p);
+/// False: it couldn't be saved.
+pub fn save(p: &Prefs) -> bool {
+    let ok = save_file(p);
+    announce(p);
+    ok
+}
+
+/// [change] for what decides who may send here: the engine only hears of it once it is saved. False: nothing
+/// changed.
+pub fn change_if_saved(f: impl FnOnce(&mut Prefs)) -> bool {
+    let mut p = load();
+    f(&mut p);
+    saved_then(&p, save_file, announce)
+}
+
+fn saved_then(p: &Prefs, save: impl FnOnce(&Prefs) -> bool, tell: impl FnOnce(&Prefs)) -> bool {
+    let ok = save(p);
+    if ok {
+        tell(p);
+    }
+    ok
+}
+
+/// The running engine, autostart and the "Open with" entry follow the settings.
+fn announce(p: &Prefs) {
     if let Some(e) = net::engine() {
-        e.set_config(engine_config(p));
+        apply(&e, p);
     }
     if !crate::test_mode() {
         set_autostart(p.background && !p.visible_only_open);
@@ -209,10 +233,15 @@ pub fn save(p: &Prefs) {
 }
 
 pub fn update(f: impl FnOnce(&mut Prefs)) -> Prefs {
+    change(f).0
+}
+
+/// As [update], and whether it was saved.
+pub fn change(f: impl FnOnce(&mut Prefs)) -> (Prefs, bool) {
     let mut p = load();
     f(&mut p);
-    save(&p);
-    p
+    let ok = save(&p);
+    (p, ok)
 }
 
 /// A test instance's port from the environment (only in builds with the `testhooks` feature).
@@ -254,6 +283,79 @@ pub fn engine_config(p: &Prefs) -> net::Config {
 /// The receive PIN; None when it can't be read (the keyring doesn't answer, or its key is gone).
 pub fn receive_pin(p: &Prefs) -> Option<String> {
     crate::data::keys::decrypt_secret(&p.pin_sealed).ok().flatten().filter(|s| !s.is_empty())
+}
+
+/// What is known about the receive PIN.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum ReceivePin {
+    Off,
+    Ready,
+    /// The keyring hasn't answered yet: no PIN is right until it does.
+    NotYet,
+    /// The key that opens it is gone.
+    Lost,
+}
+
+pub const PIN_NOT_YET: &str = "The PIN can't be read yet, because this phone's keyring isn't answering. Until then nobody can send to you.";
+
+/// The keyring answered that it has no key.
+static NO_KEY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Never waits for the keyring.
+pub fn receive_pin_state(p: &Prefs) -> ReceivePin {
+    let known = crate::data::keys::known(crate::data::keys::DATA).is_some();
+    pin_state(p.require_pin, known, NO_KEY.load(std::sync::atomic::Ordering::SeqCst), || receive_pin(p).is_some())
+}
+
+fn pin_state(required: bool, key: bool, no_key: bool, opens: impl FnOnce() -> bool) -> ReceivePin {
+    match (required, key) {
+        (false, _) => ReceivePin::Off,
+        (true, true) if opens() => ReceivePin::Ready,
+        (true, true) => ReceivePin::Lost,
+        (true, false) if no_key => ReceivePin::Lost,
+        (true, false) => ReceivePin::NotYet,
+    }
+}
+
+/// The window came to the front, or the Receive page opened: asks for a PIN that couldn't be read yet again.
+pub fn ask_pin_again() {
+    if let Some(e) = net::engine().filter(|e| !e.held()) {
+        let p = load();
+        if receive_pin_state(&p) == ReceivePin::NotYet {
+            apply(&e, &p);
+        }
+    }
+}
+
+/// Gives the engine these settings, from the main thread: never waits for the keyring. While that hasn't
+/// answered no PIN is right; it is asked on a thread, and the engine gets the PIN when it answers.
+pub fn apply(e: &std::sync::Arc<net::Engine>, p: &Prefs) {
+    use crate::data::keys;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static ASKING: AtomicBool = AtomicBool::new(false);
+    if !p.require_pin || keys::known(keys::DATA).is_some() {
+        e.set_config(engine_config(p));
+        return;
+    }
+    e.set_config(closed_config(p));
+    if !ASKING.swap(true, Ordering::SeqCst) {
+        std::thread::spawn(|| {
+            let answer = keys::get(keys::DATA, false);
+            NO_KEY.store(answer == Ok(None), Ordering::SeqCst);
+            ASKING.store(false, Ordering::SeqCst);
+            if let Ok(key) = answer {
+                gtk::glib::MainContext::default().invoke(move || {
+                    if let Some(e) = net::engine().filter(|_| key.is_some()) {
+                        e.set_config(engine_config(&load()));
+                    }
+                    // The pages say what is known now.
+                    if let Some(w) = crate::ui::window::Window::current() {
+                        w.changed(crate::ui::window::Changed::Server);
+                    }
+                });
+            }
+        });
+    }
 }
 
 /// [engine_config] without asking the keyring (it isn't answering).
@@ -330,4 +432,42 @@ pub fn set_autostart(on: bool) {
         file,
         format!("[Desktop Entry]\nType=Application\nName=SendCtrl (receive)\nComment=Receives files and messages from nearby devices\nExec={exe} --background\nIcon=com.vknxworks.SendCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_receive_pin_change_is_saved_before_the_engine_hears_of_it() {
+        let steps = std::cell::RefCell::new(vec![]);
+        let run = |saves: bool| {
+            steps.borrow_mut().clear();
+            let ok = saved_then(
+                &Prefs::default(),
+                |_| {
+                    steps.borrow_mut().push("save");
+                    saves
+                },
+                |_| steps.borrow_mut().push("engine"),
+            );
+            (ok, steps.borrow().clone())
+        };
+        assert_eq!(run(true), (true, vec!["save", "engine"]));
+        // Not saved: the engine keeps asking for the PIN, not even for a moment without.
+        assert_eq!(run(false), (false, vec!["save"]));
+    }
+
+    #[test]
+    fn a_pin_that_cannot_be_read_yet_is_not_a_lost_one() {
+        use ReceivePin::*;
+        assert_eq!(pin_state(false, false, false, || panic!("asked")), Off);
+        assert_eq!(pin_state(true, false, false, || panic!("asked")), NotYet);
+        assert_eq!(pin_state(true, false, true, || panic!("asked")), Lost);
+        assert_eq!((pin_state(true, true, false, || true), pin_state(true, true, false, || false)), (Ready, Lost));
+        // Until then a PIN is asked for that nobody has.
+        let p = Prefs { require_pin: true, pin_sealed: "x".into(), ..Default::default() };
+        let (a, b) = (closed_config(&p).pin.unwrap(), closed_config(&p).pin.unwrap());
+        assert!(a.len() > 30 && a != b);
+    }
 }
