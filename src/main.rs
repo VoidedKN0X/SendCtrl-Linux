@@ -25,6 +25,7 @@ mod data;
 mod headless;
 mod haptic;
 mod i18n;
+#[allow(dead_code)]
 mod intact;
 mod net;
 mod rt;

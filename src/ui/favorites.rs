@@ -62,7 +62,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     col.append(&list);
     let note = gtk::Label::builder()
         .label(t("Tap the heart next to a nearby device to add it. With Quick save set to Favourites, what your favourites send is saved without asking."))
-        .wrap(true)
+        .wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar)
         .xalign(0.0)
         .css_classes(["dim-label", "caption"])
         .margin_start(16)

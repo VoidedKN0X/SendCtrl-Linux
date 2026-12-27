@@ -55,7 +55,7 @@ pub fn page(win: &Window, id: &str) -> adw::NavigationPage {
     let (sw, col) = widgets::page_column();
     col.set_margin_bottom(24);
     let percent = gtk::Label::builder().label("0%").css_classes(["ctrl-big-number"]).margin_top(16).xalign(0.0).build();
-    let status = gtk::Label::builder().xalign(0.0).wrap(true).build();
+    let status = gtk::Label::builder().xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build();
     let bar = gtk::ProgressBar::builder().margin_top(14).build();
     let numbers = gtk::Label::builder().css_classes(["ctrl-meta"]).xalign(0.0).margin_top(8).wrap(true).build();
     col.append(&percent);

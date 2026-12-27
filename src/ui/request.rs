@@ -35,7 +35,7 @@ fn header(d: &Device, line: &str) -> gtk::Box {
     icon.set_size_request(72, 72);
     icon.set_pixel_size(30);
     b.append(&icon);
-    b.append(&gtk::Label::builder().label(&d.alias).css_classes(["page-title"]).wrap(true).justify(gtk::Justification::Center).margin_top(8).build());
+    b.append(&gtk::Label::builder().label(&d.alias).css_classes(["page-title"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).margin_top(8).build());
     let mut meta = vec![];
     if let Some(m) = &d.model {
         meta.push(m.clone());
@@ -43,7 +43,7 @@ fn header(d: &Device, line: &str) -> gtk::Box {
     meta.push(d.ip.clone());
     b.append(&gtk::Label::builder().label(meta.join(" · ")).css_classes(["ctrl-meta"]).build());
     if !line.is_empty() {
-        b.append(&gtk::Label::builder().label(line).wrap(true).justify(gtk::Justification::Center).margin_top(6).build());
+        b.append(&gtk::Label::builder().label(line).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).margin_top(6).build());
     }
     b
 }

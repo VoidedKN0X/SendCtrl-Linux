@@ -131,6 +131,8 @@ scrolledwindow.text-box > textview, scrolledwindow.text-box > textview > text { 
 .ctrl-blur-source { background-color: var(--window-bg-color); }
 /* Messages above the floating tab bar. */
 toastoverlay.above-bar > toast { margin-bottom: 76px; }
+/* A message of many lines keeps its words inside: as round as on one line, not a circle at its ends. */
+toastoverlay > toast { border-radius: 26px; }
 .pin-offer { padding: 16px; }
 .pin-offer button { min-height: 44px; border-radius: 22px; }
 .support-button { background: var(--ctrl-strong); color: var(--ctrl-on-strong); min-height: 48px; font-weight: 600; border-radius: 999px; }

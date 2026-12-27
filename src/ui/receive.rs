@@ -17,18 +17,18 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     let radar = gtk::Image::builder().icon_name("network-transmit-receive-symbolic").css_classes(["ctrl-radar"]).build();
     ring.append(&radar);
     col.append(&ring);
-    let alias = gtk::Label::builder().css_classes(["ctrl-alias"]).margin_top(18).wrap(true).justify(gtk::Justification::Center).build();
+    let alias = gtk::Label::builder().css_classes(["ctrl-alias"]).margin_top(18).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).build();
     col.append(&alias);
     let meta = gtk::Label::builder().css_classes(["ctrl-meta"]).margin_top(6).wrap(true).justify(gtk::Justification::Center).selectable(false).build();
     col.append(&meta);
     let status_box = gtk::Box::builder().halign(gtk::Align::Center).margin_top(12).build();
     col.append(&status_box);
-    let hint = gtk::Label::builder().css_classes(["dim-label"]).margin_top(10).wrap(true).justify(gtk::Justification::Center).build();
+    let hint = gtk::Label::builder().css_classes(["dim-label"]).margin_top(10).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).build();
     col.append(&hint);
 
     // The saved identity can't be used: it's only replaced when you choose that.
     let broken = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).css_classes(["card", "pin-offer"]).margin_top(16).margin_start(16).margin_end(16).visible(false).build();
-    broken.append(&gtk::Label::builder().label(t("This phone's identity can't be read")).xalign(0.0).wrap(true).css_classes(["heading"]).build());
+    broken.append(&gtk::Label::builder().label(t("This phone's identity can't be read")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["heading"]).build());
     broken.append(&gtk::Label::builder().label(t("Other devices know this phone by it, so SendCtrl doesn't replace it by itself. Until it can be read again, nothing can be sent or received. Nothing was deleted.")).xalign(0.0).wrap(true).css_classes(["dim-label"]).build());
     let again = gtk::Button::builder().label(t("Try again")).css_classes(["suggested-action"]).build();
     let fresh = gtk::Button::builder().label(t("New identity")).build();
@@ -129,7 +129,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
         let p = prefs::load();
         if !p.pin_offer_done && !p.require_pin {
             let card = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).margin_top(18).margin_start(16).margin_end(16).css_classes(["card", "pin-offer"]).build();
-            let title = gtk::Label::builder().label(t("Ask senders for a PIN?")).xalign(0.0).wrap(true).css_classes(["heading"]).build();
+            let title = gtk::Label::builder().label(t("Ask senders for a PIN?")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["heading"]).build();
             let body = gtk::Label::builder().label(t("Anyone on the same network can send you a request. With a receive PIN, only people you gave it to can. You can change this in Settings at any time.")).xalign(0.0).wrap(true).css_classes(["dim-label"]).build();
             let buttons = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(8).homogeneous(true).build();
             let later = gtk::Button::builder().label(t("Not now")).build();
@@ -179,7 +179,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     col.append(&seg);
     let qs_note = gtk::Label::builder()
         .label(t("Off: you accept every request. Favourites: requests from your favourite devices are saved by themselves. On: everything is saved without asking."))
-        .wrap(true)
+        .wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar)
         .xalign(0.0)
         .css_classes(["dim-label", "caption"])
         .margin_start(16)

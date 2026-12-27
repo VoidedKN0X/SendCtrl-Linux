@@ -119,13 +119,13 @@ pub fn back_bar(title: &str, subtitle: Option<&str>, actions: &[&gtk::Widget]) -
     hb.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
     let back = gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["square-button"]).valign(gtk::Align::Center).action_name("navigation.pop").build();
     hb.pack_start(&back);
-    let tl = gtk::Label::builder().label(title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).build();
+    let tl = gtk::Label::builder().label(title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(if gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 98304) { 3 } else { 2 }).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).build();
     let sl = gtk::Label::builder().label(subtitle.unwrap_or("")).visible(subtitle.is_some_and(|s| !s.is_empty())).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-sub"]).build();
     let tb = gtk::Box::new(gtk::Orientation::Vertical, 0);
     tb.set_valign(gtk::Align::Center);
     tb.append(&tl);
     tb.append(&sl);
-    hb.pack_start(&tb);
+    hb.pack_start(&super::title_slot::Slot::around(&tb));
     for a in actions.iter().rev() {
         hb.pack_end(*a);
     }
@@ -306,4 +306,47 @@ pub fn wrap_name(b: &impl IsA<gtk::Button>) {
         l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         l.set_justify(gtk::Justification::Center);
     }
+}
+
+/// Long words on a button go on a second line when it would be wider than the screen (large text).
+pub fn wraps(content: adw::ButtonContent) -> adw::ButtonContent {
+    fn go(w: &gtk::Widget) {
+        if let Some(l) = w.downcast_ref::<gtk::Label>() {
+            l.set_wrap(true);
+            l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            // (Otherwise a tall button asks for two lines although one would fit.)
+            l.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
+            l.set_justify(gtk::Justification::Center);
+        }
+        let mut c = w.first_child();
+        while let Some(x) = c {
+            go(&x);
+            c = x.next_sibling();
+        }
+    }
+    go(content.upcast_ref());
+    content
+}
+
+/// A page's big title gets smaller when a long word is wider than the screen (large text). [outer]: the
+/// margins around it, left and right together.
+pub fn fit_title(title: &gtk::Label, outer: i32) {
+    // (The page isn't made wider by it before it is shown.)
+    title.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    title.connect_map(move |l| {
+        l.add_tick_callback(move |l, _| {
+            let Some(root) = l.root().filter(|w| w.width() > 0) else { return gtk::glib::ControlFlow::Continue };
+            // (The window may have grown past the screen with this very title.)
+            let screen = root.surface().and_then(|s| s.display().monitor_at_surface(&s)).map_or(0, |m| m.geometry().width());
+            let room = (if screen > 0 { root.width().min(screen) } else { root.width() }) - outer;
+            l.set_attributes(None);
+            let whole = l.measure(gtk::Orientation::Horizontal, -1).1;
+            if whole > room && room > 0 {
+                let small = gtk::pango::AttrList::new();
+                small.insert(gtk::pango::AttrFloat::new_scale(room as f64 / whole as f64 * 0.97));
+                l.set_attributes(Some(&small));
+            }
+            gtk::glib::ControlFlow::Break
+        });
+    });
 }

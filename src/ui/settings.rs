@@ -367,7 +367,7 @@ fn privacy_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
         }
         let w = w.clone();
         rt::spawn_local(async move {
-            if !lock_ui::fingerprint_available().await {
+            if !crate::data::fprint::available().await {
                 w.toast(t("Set up a fingerprint on this phone first"));
                 return w.changed(Changed::Prefs);
             }
@@ -377,7 +377,7 @@ fn privacy_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
                 let (w, at) = (w2.clone(), lock::locks());
                 w.toast(t("Touch the fingerprint sensor"));
                 rt::spawn_local(async move {
-                    let ok = lock_ui::verify_fingerprint_since(at).await && lock::enable_biometric(&lock_ui::fingers().await.unwrap_or_default());
+                    let ok = lock_ui::turn_on_finger(&w, at).await;
                     if !ok && lock::locks() == at {
                         w.toast(t("Couldn't set up fingerprint unlock"));
                     }
@@ -556,11 +556,11 @@ fn about_group(win: &Window) -> adw::PreferencesGroup {
 /// Supporting SendCtrl, and the version, at the end of the tab.
 fn footer(win: &Window) -> gtk::Box {
     let foot = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    let b = gtk::Button::builder().child(&adw::ButtonContent::builder().icon_name("sendctrl-heart-symbolic").label(t("Support SendCtrl")).build()).css_classes(["accent-button", "support-button"]).build();
+    let b = gtk::Button::builder().child(&widgets::wraps(adw::ButtonContent::builder().icon_name("sendctrl-heart-symbolic").label(t("Support SendCtrl")).build())).css_classes(["accent-button", "support-button"]).build();
     let w = win.clone();
     b.connect_clicked(move |_| open_page(&w, SPONSOR_URL));
     foot.append(&b);
-    foot.append(&gtk::Label::builder().label("GOOGLE-FREE · TELEMETRY-FREE · ARM64").justify(gtk::Justification::Center).wrap(true).css_classes(["footer-badges"]).build());
+    foot.append(&gtk::Label::builder().label("GOOGLE-FREE · TELEMETRY-FREE · ARM64").justify(gtk::Justification::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["footer-badges"]).build());
     foot.append(&gtk::Label::builder().label(f("SendCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).css_classes(["dim-label", "caption"]).build());
     foot
 }
@@ -570,7 +570,9 @@ fn fill(win: &Window, col: &gtk::Box) {
         col.remove(&c);
     }
     let p = prefs::load();
-    col.append(&gtk::Label::builder().label(t("Settings")).css_classes(["page-title"]).xalign(0.0).margin_start(4).margin_top(4).margin_bottom(4).build());
+    let title = gtk::Label::builder().label(t("Settings")).css_classes(["page-title"]).xalign(0.0).margin_start(4).margin_top(4).margin_bottom(4).build();
+    widgets::fit_title(&title, 44);
+    col.append(&title);
     for g in [receive_group(win, &p), send_group(win, &p), network_group(win, &p), background_group(win, &p), backup_group(win), appearance_group(win, &p), privacy_group(win, &p), about_group(win)] {
         g.set_margin_top(14);
         col.append(&g);

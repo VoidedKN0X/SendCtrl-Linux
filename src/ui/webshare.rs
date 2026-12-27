@@ -31,7 +31,7 @@ fn page(win: &Window) -> adw::NavigationPage {
     col.set_margin_bottom(24);
     let icon = gtk::Image::builder().icon_name("web-browser-symbolic").css_classes(["ctrl-radar"]).halign(gtk::Align::Center).margin_top(16).build();
     col.append(&icon);
-    col.append(&gtk::Label::builder().label(t("Open this address in a browser on the other device")).wrap(true).justify(gtk::Justification::Center).margin_top(16).build());
+    col.append(&gtk::Label::builder().label(t("Open this address in a browser on the other device")).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).margin_top(16).build());
     let list = widgets::list();
     list.set_margin_top(14);
     let addrs = urls(win);
@@ -49,7 +49,7 @@ fn page(win: &Window) -> adw::NavigationPage {
     }
     col.append(&list);
     let n = win.i().selection.borrow().len();
-    col.append(&gtk::Label::builder().label(if n == 1 { t("1 item shared · plain HTTP, as browsers don't accept this phone's certificate").to_string() } else { f("{n} items shared · plain HTTP, as browsers don't accept this phone's certificate", &[("n", &n)]) }).wrap(true).css_classes(["ctrl-meta"]).margin_top(10).margin_start(16).margin_end(16).xalign(0.0).build());
+    col.append(&gtk::Label::builder().label(if n == 1 { t("1 item shared · plain HTTP, as browsers don't accept this phone's certificate").to_string() } else { f("{n} items shared · plain HTTP, as browsers don't accept this phone's certificate", &[("n", &n)]) }).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["ctrl-meta"]).margin_top(10).margin_start(16).margin_end(16).xalign(0.0).build());
     col.append(&widgets::section(t("Browsers"), &[]));
     let clients = widgets::list();
     col.append(&clients);
