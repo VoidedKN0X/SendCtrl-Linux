@@ -561,7 +561,7 @@ fn footer(win: &Window) -> gtk::Box {
     b.connect_clicked(move |_| open_page(&w, SPONSOR_URL));
     foot.append(&b);
     foot.append(&gtk::Label::builder().label("GOOGLE-FREE · TELEMETRY-FREE · ARM64").justify(gtk::Justification::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["footer-badges"]).build());
-    foot.append(&gtk::Label::builder().label(f("SendCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).css_classes(["dim-label", "caption"]).build());
+    foot.append(&gtk::Label::builder().label(f("SendCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).css_classes(["dim-label", "caption"]).build());
     foot
 }
 
