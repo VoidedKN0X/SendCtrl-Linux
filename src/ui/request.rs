@@ -41,7 +41,7 @@ fn header(d: &Device, line: &str) -> gtk::Box {
         meta.push(m.clone());
     }
     meta.push(d.ip.clone());
-    b.append(&gtk::Label::builder().label(meta.join(" · ")).css_classes(["ctrl-meta"]).build());
+    b.append(&gtk::Label::builder().label(meta.join(" · ")).css_classes(["ctrl-meta"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).build());
     if !line.is_empty() {
         b.append(&gtk::Label::builder().label(line).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).margin_top(6).build());
     }
@@ -64,7 +64,7 @@ pub fn page(win: &Window, r: &net::Request) {
     let line = if r.files.len() == 1 { f("wants to send you a file ({size})", &[("size", &widgets::bytes(total))]) } else { f("wants to send you {n} files ({size})", &[("n", &r.files.len()), ("size", &widgets::bytes(total))]) };
     col.append(&header(&r.sender, &line));
     if !r.verified {
-        let warn = gtk::Label::builder().label(t("Not verified: this device didn't prove who it is")).css_classes(["ctrl-chip", "warn"]).halign(gtk::Align::Center).margin_top(10).build();
+        let warn = gtk::Label::builder().label(t("Not verified: this device didn't prove who it is")).css_classes(["ctrl-chip", "warn"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).halign(gtk::Align::Center).margin_top(10).build();
         col.append(&warn);
     }
     col.append(&widgets::section(t("Files"), &[]));

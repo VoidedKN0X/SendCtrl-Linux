@@ -106,7 +106,8 @@ scrolledwindow.text-box > textview, scrolledwindow.text-box > textview > text { 
 /* Chips and status (CtrlChip, CtrlStatus) */
 .ctrl-chip { font-family: monospace; font-size: 9pt; font-weight: 600; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--ctrl-chip-border); }
 .ctrl-chip.filled { background: var(--ctrl-strong); color: var(--ctrl-on-strong); border-color: transparent; }
-.ctrl-chip.warn { color: var(--ctrl-warning); border-color: var(--ctrl-warning); }
+/* (Corners that stay clear of the words on more than one line.) */
+.ctrl-chip.warn { color: var(--ctrl-warning); border-color: var(--ctrl-warning); border-radius: 14px; padding: 3px 11px; }
 .ctrl-status { font-family: monospace; font-size: 8.25pt; letter-spacing: 1px; color: var(--ctrl-inactive); }
 .ctrl-status.on { color: var(--accent-color); }
 .ctrl-dot { min-width: 8px; min-height: 8px; border-radius: 999px; background: var(--ctrl-inactive); }

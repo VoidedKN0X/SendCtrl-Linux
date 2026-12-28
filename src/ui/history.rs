@@ -130,6 +130,7 @@ fn delete(win: &Window, e: &Entry) {
             w.changed(Changed::History);
         }
     });
+    d.connect_map(|d| widgets::whole_buttons(d.upcast_ref()));
     d.present(Some(win.widget()));
 }
 
