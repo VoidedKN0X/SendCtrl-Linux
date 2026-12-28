@@ -58,6 +58,8 @@ pub fn run() -> bool {
     if !begin() {
         return false;
     }
+    // You asked for it: a prompt of the keyring that was closed before may come up once more.
+    guard::ask_again();
     if !erase() {
         return false;
     }
