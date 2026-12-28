@@ -51,6 +51,7 @@ pub fn compose_text(win: &Window, initial: &str, to: Option<Device>) {
     let view = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).top_margin(12).bottom_margin(12).left_margin(12).right_margin(12).accepts_tab(false).build();
     view.buffer().set_text(initial);
     let sw = gtk::ScrolledWindow::builder().child(&view).min_content_height(160).max_content_height(320).propagate_natural_height(true).css_classes(["text-box"]).build();
+    crate::ui::widgets::follows_width(&view);
     let d = adw::AlertDialog::new(Some(if to.is_some() { t("Reply") } else { t("Text") }), Some(t("Shown as a message on the other device. Long text arrives as a .txt file.")));
     d.set_extra_child(Some(&sw));
     d.add_responses(&[("cancel", t("Cancel")), ("ok", if to.is_some() { t("Send") } else { t("Add") })]);
