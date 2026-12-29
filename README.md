@@ -106,7 +106,12 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ## Privacy
 
-SendCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+SendCtrl has no server of its own and no analytics. It only talks to:
+
+- **devices on your own network**, with LocalSend
+
+Nothing on the internet is contacted. The links on the You page open in your browser, only when you tap
+them.
 
 ## Security
 
