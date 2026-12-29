@@ -4,6 +4,18 @@ What changed in each release of SendCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SendCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.19 (2026-12-29)
+
+when you turn the phone while typing, or the keyboard opens, the field you type in stays in sight and you go on typing in it, also in questions such as "Add by address".
+
+**Fixed:** in the largest text size, the page with the version and the request from a device that isn't verified fit the screen, and long buttons in questions show all their words. Long texts keep their right height after you turn the phone.
+
+**Fixed:** when you close the keyring's own password window during "Forgot PIN?", it comes up again at your next try.
+
+**Fixed:** the app PIN and the device's keys survive a change of the phone's keyring service (from gnome-keyring to oo7). Before, a PIN changed after such a switch could end up in the keyring twice. Found by testing on a PC. Also closed: in rare cases a check at the start could keep the app from opening (seen in another Ctrl app, not in this one).
+
+Checked on a Fairphone 6 with a test build of the same code: update from 1.0.18 with a PIN, a wrong PIN refused, typing in "Add by address". The rest was checked on a PC with the phone's system; there, files and texts were also sent between two copies of SendCtrl, and the files arrived unchanged. Not tried: turning the phone itself, scrolling with a real finger, and sending between two real devices with this version.
+
 ## v1.0.18 (2026-12-27)
 
 When the app lock comes on while your PIN is being checked or while "Turn off app lock" is still at work, the lock now stays on and the PIN is asked again; before, the lock could go off anyway (found by reading the code). Unlocking with your fingerprint: the app asks for your finger on every lock while it is in front, stops asking when you leave it, and tries once more when another program has the reader. When you leave Settings while it asks for your finger to turn this on, it stays off. Before, the reader could stay busy after you left, so that nothing else could use it. When the app locks while you are changing your PIN and a finger opens it again, the current PIN is asked first once more; before, a new PIN could be set without it. The delete key of the PIN page has a name for screen readers. Short messages at the bottom are no longer broken inside a word, and long ones stay inside their frame. With very large text, pages are no longer wider than the screen: long words, buttons and rows go on a second line. Checked with a second copy of SendCtrl on a Fairphone 6 (a test build of the same code) and on a PC with the phone's system (the released build); the app lock coming on during a check was tried on the PC only, the fingerprint only with a stand-in reader, not with a real finger.
