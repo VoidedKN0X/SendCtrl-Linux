@@ -568,6 +568,7 @@ fn footer(win: &Window) -> gtk::Box {
 fn fill(win: &Window, col: &gtk::Box) {
     while let Some(c) = col.first_child() {
         col.remove(&c);
+        crate::ui::release::removed(&c);
     }
     let p = prefs::load();
     let title = gtk::Label::builder().label(t("Settings")).css_classes(["page-title"]).xalign(0.0).margin_start(4).margin_top(4).margin_bottom(4).build();

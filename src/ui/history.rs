@@ -113,6 +113,14 @@ pub fn entry_row(win: &Window, e: &Entry) -> adw::ActionRow {
     r
 }
 
+/// Takes the [entry_row]s out of a list to fill it anew.
+pub fn clear_rows(list: &gtk::ListBox) {
+    while let Some(r) = list.first_child() {
+        list.remove(&r);
+        crate::ui::release::removed(&r);
+    }
+}
+
 fn delete(win: &Window, e: &Entry) {
     if e.is_message() || e.path().is_none_or(|p| !p.exists()) {
         history::remove(&e.id, false);
@@ -166,7 +174,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
                 if nr.get() != this {
                     return;
                 }
-                list.remove_all();
+                clear_rows(&list);
                 stack.set_visible_child_name(if items.is_empty() { "empty" } else { "list" });
                 clear.set_sensitive(!items.is_empty());
                 for e in items {

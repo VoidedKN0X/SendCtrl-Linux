@@ -209,7 +209,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
                 if nr.get() != this {
                     return;
                 }
-                list.remove_all();
+                crate::ui::history::clear_rows(&list);
                 if items.is_empty() {
                     let r = widgets::row(Some("folder-download-symbolic"), t("Nothing received yet"), Some(&f("Files are saved in {folder}", &[("folder", &w.engine().config().destination.display())])));
                     list.append(&r);
