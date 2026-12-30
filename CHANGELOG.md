@@ -30,7 +30,7 @@ With the phone on its side, the page for your PIN goes back to its top after a w
 
 ## v1.0.19 (2026-12-29)
 
-when you turn the phone while typing, or the keyboard opens, the field you type in stays in sight and you go on typing in it, also in questions such as "Add by address".
+**Better:** when you turn the phone while typing, or the keyboard opens, the field you type in stays in sight and you go on typing in it, also in questions such as "Add by address".
 
 **Fixed:** in the largest text size, the page with the version and the request from a device that isn't verified fit the screen, and long buttons in questions show all their words. Long texts keep their right height after you turn the phone.
 
@@ -42,11 +42,11 @@ Checked on a Fairphone 6 with a test build of the same code: update from 1.0.18 
 
 ## v1.0.18 (2026-12-27)
 
-When the app lock comes on while your PIN is being checked or while "Turn off app lock" is still at work, the lock now stays on and the PIN is asked again; before, the lock could go off anyway (found by reading the code). Unlocking with your fingerprint: the app asks for your finger on every lock while it is in front, stops asking when you leave it, and tries once more when another program has the reader. When you leave Settings while it asks for your finger to turn this on, it stays off. Before, the reader could stay busy after you left, so that nothing else could use it. When the app locks while you are changing your PIN and a finger opens it again, the current PIN is asked first once more; before, a new PIN could be set without it. The delete key of the PIN page has a name for screen readers. Short messages at the bottom are no longer broken inside a word, and long ones stay inside their frame. With very large text, pages are no longer wider than the screen: long words, buttons and rows go on a second line. Checked with a second copy of SendCtrl on a Fairphone 6 (a test build of the same code) and on a PC with the phone's system (the released build); the app lock coming on during a check was tried on the PC only, the fingerprint only with a stand-in reader, not with a real finger.
+**Fixed:** When the app lock comes on while your PIN is being checked or while "Turn off app lock" is still at work, the lock now stays on and the PIN is asked again; before, the lock could go off anyway (found by reading the code). Unlocking with your fingerprint: the app asks for your finger on every lock while it is in front, stops asking when you leave it, and tries once more when another program has the reader. When you leave Settings while it asks for your finger to turn this on, it stays off. Before, the reader could stay busy after you left, so that nothing else could use it. When the app locks while you are changing your PIN and a finger opens it again, the current PIN is asked first once more; before, a new PIN could be set without it. The delete key of the PIN page has a name for screen readers. Short messages at the bottom are no longer broken inside a word, and long ones stay inside their frame. With very large text, pages are no longer wider than the screen: long words, buttons and rows go on a second line. Checked with a second copy of SendCtrl on a Fairphone 6 (a test build of the same code) and on a PC with the phone's system (the released build); the app lock coming on during a check was tried on the PC only, the fingerprint only with a stand-in reader, not with a real finger.
 
 ## v1.0.17 (2026-12-26)
 
-With a receive PIN and a keyring that doesn't answer, SendCtrl could stand still for up to 15 seconds. Now it stays usable, says why it isn't receiving yet and goes on by itself. SendCtrl also says so when a setting can't be saved, for example because the phone's storage is full; the receive PIN then stays as it was. Turning on fingerprint unlock asks for your PIN first. Tried on the phone with made-up data: a silent keyring, turning the receive PIN on and off with full storage, and the update from 1.0.16 with a PIN. A history entry that can't be saved was only checked by automatic tests, and the fingerprint part with a stand-in reader, not with a real finger.
+**Fixed:** With a receive PIN and a keyring that doesn't answer, SendCtrl could stand still for up to 15 seconds. Now it stays usable, says why it isn't receiving yet and goes on by itself. SendCtrl also says so when a setting can't be saved, for example because the phone's storage is full; the receive PIN then stays as it was. Turning on fingerprint unlock asks for your PIN first. Tried on the phone with made-up data: a silent keyring, turning the receive PIN on and off with full storage, and the update from 1.0.16 with a PIN. A history entry that can't be saved was only checked by automatic tests, and the fingerprint part with a stand-in reader, not with a real finger.
 
 ## v1.0.16 (2026-12-25)
 
@@ -58,7 +58,7 @@ a settings, identity, history or app lock file that is there but can't be read i
 
 ## v1.0.14 (2026-12-24)
 
-the app lock now covers everything of SendCtrl, open dialogs included. After unlocking, what was open and typed is still there.
+**Fixed:** the app lock now covers everything of SendCtrl, open dialogs included. After unlocking, what was open and typed is still there.
 
 ## v1.0.13 (2026-12-24)
 
@@ -82,7 +82,7 @@ Messages about a failed connection or a file that cannot be read or written no l
 
 ## v1.0.8 (2026-12-22)
 
-The Receive tab offers once to set a receive PIN, and Settings > Receive has a new switch, Visible only while Receive is open: with it on, other devices can only find this phone and send to it while the Receive tab is on screen (a running transfer is never cut off). Opening SendCtrl now uses about a quarter of the processor time it did, long messages wrap, and tapping the open tab goes back to the top.
+**New:** The Receive tab offers once to set a receive PIN, and Settings > Receive has a new switch, Visible only while Receive is open: with it on, other devices can only find this phone and send to it while the Receive tab is on screen (a running transfer is never cut off). Opening SendCtrl now uses about a quarter of the processor time it did, long messages wrap, and tapping the open tab goes back to the top.
 
 ## v1.0.7 (2026-12-18)
 
