@@ -19,7 +19,10 @@ use crate::ui::window::{Changed, Window};
 fn pick_tile(icon: &str, label: &str) -> gtk::Button {
     let b = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).valign(gtk::Align::Center).build();
     b.append(&gtk::Image::from_icon_name(icon));
-    b.append(&gtk::Label::builder().label(label).ellipsize(gtk::pango::EllipsizeMode::End).build());
+    let l = gtk::Label::builder().label(label).ellipsize(gtk::pango::EllipsizeMode::End).build();
+    // (Four beside each other, 8 between them.)
+    crate::ui::widgets::share_fits(&l, 4, 40 + 3 * 8 + 4 * 10);
+    b.append(&l);
     gtk::Button::builder().child(&b).css_classes(["ctrl-pick"]).hexpand(true).tooltip_text(label).build()
 }
 
@@ -307,7 +310,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
             for it in items.iter().take(3) {
                 let name = if it.is_text() { it.preview.clone().unwrap_or_else(|| it.name.clone()).lines().next().unwrap_or("").chars().take(60).collect() } else { it.name.clone() };
                 let r = widgets::row(Some(if it.is_text() { "document-edit-symbolic" } else { widgets::mime_icon(&it.mime) }), &name, Some(&widgets::bytes(it.size)));
-                r.set_title_lines(1);
+                r.set_title_lines(3);
                 sel_card.append(&r);
             }
             if items.len() > 3 {
@@ -381,7 +384,7 @@ pub fn selection_page(win: &Window) -> adw::NavigationPage {
             for (i, it) in items.iter().enumerate() {
                 let name = if it.is_text() { it.preview.clone().unwrap_or_else(|| it.name.clone()) } else { it.name.clone() };
                 let r = widgets::row(Some(if it.is_text() { "document-edit-symbolic" } else { widgets::mime_icon(&it.mime) }), &name.chars().take(200).collect::<String>(), Some(&widgets::bytes(it.size)));
-                r.set_title_lines(2);
+                r.set_title_lines(3);
                 let del = gtk::Button::builder().icon_name("window-close-symbolic").tooltip_text(t("Remove")).css_classes(["flat", "circular"]).valign(gtk::Align::Center).build();
                 let w2 = w.clone();
                 del.connect_clicked(move |_| {

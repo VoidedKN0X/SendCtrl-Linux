@@ -19,6 +19,8 @@ pub mod request;
 pub mod send;
 pub mod settings;
 mod title_slot;
+pub mod fit;
+pub mod touchtext;
 pub mod transfer;
 pub mod webshare;
 pub mod widgets;

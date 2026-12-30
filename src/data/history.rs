@@ -12,7 +12,8 @@ use crate::data::sealed;
 use crate::intact::{self, State};
 
 const MAX: usize = 500;
-/// One reader or writer at a time. Holds what arrived while the file couldn't be opened (sealed,
+/// One reader or writer at a time, and never while the keyring is being asked (the window and the receiving threads
+/// take it too). Holds what arrived while the file couldn't be opened (sealed,
 /// and the keyring out of reach): it joins the history as soon as it opens again.
 static LOCK: Mutex<Vec<Entry>> = Mutex::new(Vec::new());
 
@@ -54,25 +55,37 @@ fn file() -> PathBuf {
     crate::data::prefs::data_dir().join("history.json")
 }
 
-pub fn list() -> Vec<Entry> {
+#[cfg(test)]
+fn list() -> Vec<Entry> {
     let mut waiting = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    read(&mut waiting).unwrap_or_else(|| waiting.clone())
+    read(&mut waiting, sealed::key()).unwrap_or_else(|| waiting.clone())
 }
 
-/// [list] for the screens: read on a thread, as the keyring may take its time.
-pub async fn load() -> Vec<Entry> {
-    gtk::gio::spawn_blocking(list).await.unwrap_or_default()
+/// [list] for the screens: read on a thread, as the keyring may take its time. And whether the history could be
+/// read: without an answer from the keyring there are only the entries of since then.
+pub async fn load() -> (Vec<Entry>, bool) {
+    gtk::gio::spawn_blocking(|| {
+        // (Asked before the lock is taken.)
+        let key = if waiting() || file().symlink_metadata().is_ok() { sealed::key() } else { sealed::known() };
+        let mut waiting = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        match read(&mut waiting, key) {
+            Some(v) => (v, true),
+            None => (waiting.clone(), false),
+        }
+    })
+    .await
+    .unwrap_or_default()
 }
 
-/// The history; None while its file can't be opened (then nothing is written).
-fn read(waiting: &mut Vec<Entry>) -> Option<Vec<Entry>> {
-    let mut v: Vec<Entry> = match sealed::read(&file()) {
+/// The history; None while its file can't be opened (then nothing is written). `key`: the keyring's answer.
+fn read(waiting: &mut Vec<Entry>, key: Option<[u8; 32]>) -> Option<Vec<Entry>> {
+    let mut v: Vec<Entry> = match sealed::read(&file(), key) {
         sealed::Read::Data(b) => match intact::parse::<Vec<Entry>>(&file(), &b) {
             (_, State::Untouchable) => return None,
             (v, state) => {
                 // (The file as it was is kept.)
                 if state == State::Damaged {
-                    let _ = write(&v);
+                    let _ = write(&v, key);
                 }
                 v
             }
@@ -84,25 +97,37 @@ fn read(waiting: &mut Vec<Entry>) -> Option<Vec<Entry>> {
         v.splice(0..0, waiting.iter().cloned());
         v.truncate(MAX);
         // (Not saved: it goes on waiting.)
-        if write(&v).is_ok() {
+        if write(&v, key).is_ok() {
             waiting.clear();
         }
     }
     Some(v)
 }
 
-fn write(v: &[Entry]) -> std::io::Result<()> {
-    sealed::write(&file(), &serde_json::to_vec(v)?)
+fn write(v: &[Entry], key: Option<[u8; 32]>) -> std::io::Result<()> {
+    sealed::write(&file(), &serde_json::to_vec(v)?, key)
 }
 
+/// Never waits for the keyring: without the key the entry is kept in memory, and written when it answers.
 fn add(e: Entry) {
+    let key = sealed::known();
     let mut waiting = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    match read(&mut waiting) {
+    if key.is_none() {
+        waiting.insert(0, e);
+        waiting.truncate(MAX);
+        drop(waiting);
+        #[cfg(test)]
+        write_waiting();
+        #[cfg(not(test))]
+        write_later();
+        return;
+    }
+    match read(&mut waiting, key) {
         Some(mut v) => {
             v.insert(0, e.clone());
             v.truncate(MAX);
             // What arrived isn't lost with a full storage: it waits, as with a silent keyring.
-            if crate::saved::tell(write(&v)) {
+            if crate::saved::tell(write(&v, key)) {
                 waiting.clear();
             } else {
                 waiting.insert(0, e);
@@ -116,8 +141,51 @@ fn add(e: Entry) {
     }
 }
 
+/// What waits in memory is written as soon as the keyring answers, whatever is on the screen: tried again after 5
+/// seconds, then ever less often, up to once a minute. One thread does it.
+#[cfg(not(test))]
+fn write_later() {
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    if BUSY.swap(true, SeqCst) {
+        return;
+    }
+    std::thread::spawn(|| {
+        let mut wait = 5;
+        write_waiting();
+        loop {
+            // (Something may arrive between the two.)
+            if !waiting() {
+                BUSY.store(false, SeqCst);
+                if !waiting() || BUSY.swap(true, SeqCst) {
+                    return;
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_secs(wait));
+            wait = (wait * 2).min(60);
+            let key = sealed::key();
+            let _ = read(&mut LOCK.lock().unwrap_or_else(|e| e.into_inner()), key);
+        }
+    });
+}
+
+/// What waits in memory joins the history, if the keyring answers (or there is none, and the file is an ordinary one).
+fn write_waiting() {
+    let key = sealed::key();
+    let mut waiting = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    // (Read, but it couldn't be saved: a full storage.)
+    if read(&mut waiting, key).is_some() && !waiting.is_empty() {
+        crate::saved::tell(Err::<(), ()>(()));
+    }
+}
+
 fn now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+}
+
+/// Something received isn't in the file yet, because the keyring hasn't answered: it is only in memory.
+pub fn waiting() -> bool {
+    !LOCK.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
 }
 
 pub fn add_file(sender: &str, path: &Path, size: u64, mime: &str) {
@@ -139,13 +207,15 @@ pub fn add_message(sender: &str, text: &str) {
 }
 
 /// Removes the entry; with `delete_file` the received file too. When the history can't be saved both
-/// stay (that is said).
+/// stay (that is said). Called by the window, so the keyring isn't asked: without its key only what is in memory is
+/// shown, and can go.
 pub fn remove(id: &str, delete_file: bool) {
+    let key = sealed::known();
     let mut waiting = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let gone = match read(&mut waiting) {
+    let gone = match read(&mut waiting, key) {
         Some(mut v) => v.iter().position(|e| e.id == id).and_then(|i| {
             let e = v.remove(i);
-            if !crate::saved::tell(write(&v)) {
+            if !crate::saved::tell(write(&v, key)) {
                 return None;
             }
             // (What waited is in what was just saved.)
@@ -262,7 +332,7 @@ mod tests {
         TEST_FILE.with(|f| f.replace(Some(d.join("history.json"))));
         let copies = || std::fs::read_dir(&d).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().contains(".unreadable-")).count();
         // One row of another shape costs only itself.
-        sealed::write(&file(), br#"[{"id":"1","kind":"message","text":"one"},7,{"id":"3","kind":"message","text":"three"}]"#).unwrap();
+        sealed::write(&file(), br#"[{"id":"1","kind":"message","text":"one"},7,{"id":"3","kind":"message","text":"three"}]"#, sealed::key()).unwrap();
         assert_eq!(list().iter().map(|e| e.text.as_str()).collect::<Vec<_>>(), ["one", "three"]);
         assert_eq!(copies(), 1);
         add_message("Sam's phone", "four");

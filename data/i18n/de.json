@@ -312,6 +312,7 @@
 "Other devices then see this phone as a new one. Where it was a favourite, it has to be added again. The old file is kept.": "Andere Geräte sehen dieses Telefon danach als ein neues. Wo es ein Favorit war, muss es neu hinzugefügt werden. Die alte Datei bleibt erhalten.",
 "It still can't be read": "Sie ist weiterhin nicht lesbar",
 "Waiting for the keyring": "Warten auf den Schlüsselbund",
+"Saved as soon as this phone's keyring answers. Leave SendCtrl open until then.": "Wird gespeichert, sobald der Schlüsselbund dieses Telefons antwortet. Lass SendCtrl bis dahin offen.",
 "It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and SendCtrl goes on by itself as soon as it answers.": "Es ist unklar, ob die App-Sperre an ist, weil ihre Datei nicht gelesen werden konnte. Der Schlüsselbund dieses Telefons weiß es, und SendCtrl macht von selbst weiter, sobald er antwortet.",
 "Unlocked, but this couldn't be saved. Is this phone's storage full?": "Entsperrt, aber das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
 "Something saved couldn't be read": "Etwas Gespeichertes konnte nicht gelesen werden",
@@ -319,6 +320,7 @@
 "Settings: some are back to what they were at the start, and this phone is only visible while Receive is open. Check them, also your favourites and the receive PIN.": "Einstellungen: Einige sind wieder wie am Anfang, und dieses Telefon ist nur sichtbar, während „Empfangen“ geöffnet ist. Prüfe sie, auch deine Favoriten und die Empfangs-PIN.",
 "The receive history: entries may be missing. The files you received are still where they were saved.": "Der Empfangsverlauf: Einträge können fehlen. Die empfangenen Dateien liegen noch dort, wo sie gespeichert wurden.",
 "App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-Sperre: Was sie gespeichert hatte, war beschädigt, deshalb ist die Sperre jetzt aus. Lege wieder eine PIN fest.",
+"Your history can't be read yet, because this phone's keyring isn't answering.": "Dein Verlauf kann noch nicht gelesen werden, weil der Schlüsselbund dieses Telefons nicht antwortet.",
 "This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
 "The PIN can't be read yet, because this phone's keyring isn't answering. Until then nobody can send to you.": "Die PIN kann noch nicht gelesen werden, weil der Schlüsselbund dieses Telefons nicht antwortet. Bis dahin kann dir niemand etwas senden."
 }

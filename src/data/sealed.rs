@@ -64,7 +64,8 @@ fn sibling(path: &Path, suffix: &str) -> PathBuf {
 
 /// Reads [path]. An ordinary file is sealed in place when the keyring answers (the move from
 /// earlier versions); see the rules at the top for a sealed file that can't be opened.
-pub fn read(path: &Path) -> Read {
+/// `key`: the keyring's answer ([key], [known]). Asked by the caller, before taking a lock the window may wait for.
+pub fn read(path: &Path, key: Option<[u8; 32]>) -> Read {
     let bytes = match crate::intact::bytes(path) {
         Ok(Some(b)) => b,
         Ok(None) => return Read::Missing,
@@ -73,7 +74,7 @@ pub fn read(path: &Path) -> Read {
     };
     if !is_sealed(&bytes) {
         if !bytes.is_empty() {
-            if let Some(k) = key() {
+            if let Some(k) = key {
                 let sealed = seal(&k, &bytes);
                 // Only a copy that opens again takes the ordinary file's place.
                 if open(&k, &sealed).as_deref() == Some(&bytes[..]) {
@@ -85,7 +86,7 @@ pub fn read(path: &Path) -> Read {
     }
     // A key means the keyring was reached: a file it can't open is lost (the key was replaced, or
     // the file is damaged).
-    let Some(k) = key() else { return Read::Locked };
+    let Some(k) = key else { return Read::Locked };
     match open(&k, &bytes) {
         Some(plain) => Read::Data(plain),
         None if crate::intact::damaged(path) == crate::intact::State::Damaged => Read::Missing,
@@ -94,13 +95,13 @@ pub fn read(path: &Path) -> Read {
 }
 
 /// Replaces [path] with [plain], sealed (as it is without a keyring). Callers don't call this after
-/// [Read::Locked].
-pub fn write(path: &Path, plain: &[u8]) -> std::io::Result<()> {
+/// [Read::Locked]. `key` as for [read].
+pub fn write(path: &Path, plain: &[u8], key: Option<[u8; 32]>) -> std::io::Result<()> {
     #[cfg(test)]
     if TEST_FULL.with(|f| f.get()) {
         return Err(std::io::ErrorKind::StorageFull.into());
     }
-    match key() {
+    match key {
         Some(k) => crate::intact::write(path, &seal(&k, plain)),
         None => crate::intact::write(path, plain),
     }
@@ -129,14 +130,26 @@ thread_local! {
 }
 
 #[cfg(test)]
-fn key() -> Option<[u8; 32]> {
+pub fn key() -> Option<[u8; 32]> {
     TEST_KEY.with(|k| k.get())
+}
+
+#[cfg(test)]
+pub fn known() -> Option<[u8; 32]> {
+    key()
+}
+
+/// The data key if the keyring has given it already. Never waits.
+#[cfg(not(test))]
+pub fn known() -> Option<[u8; 32]> {
+    crate::data::keys::known(crate::data::keys::DATA)
 }
 
 /// The data key, made the first time it's needed. None when the keyring can't be reached; that
 /// isn't asked again for half a minute, so a keyring that doesn't answer can't stall every read.
+/// Not on the window's thread: the question about the keyring's password can stay up for minutes.
 #[cfg(not(test))]
-fn key() -> Option<[u8; 32]> {
+pub fn key() -> Option<[u8; 32]> {
     use std::time::{Duration, Instant};
     static STATE: std::sync::Mutex<(Option<[u8; 32]>, Option<Instant>)> = std::sync::Mutex::new((None, None));
     let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
@@ -177,12 +190,12 @@ mod tests {
     fn round_trip() {
         let d = dir("rt");
         let p = d.join("a.json");
-        assert_eq!(read(&p), Read::Missing);
-        write(&p, b"[\"private\"]").unwrap();
+        assert_eq!(read(&p, key()), Read::Missing);
+        write(&p, b"[\"private\"]", key()).unwrap();
         let disk = std::fs::read(&p).unwrap();
         assert!(is_sealed(&disk));
         assert!(!disk.windows(7).any(|w| w == b"private"));
-        assert_eq!(read(&p), Read::Data(b"[\"private\"]".to_vec()));
+        assert_eq!(read(&p, key()), Read::Data(b"[\"private\"]".to_vec()));
         use std::os::unix::fs::PermissionsExt;
         assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
         assert!(!sibling(&p, ".tmp").exists());
@@ -203,16 +216,16 @@ mod tests {
         std::fs::write(&p, b"{\"old\":true}").unwrap();
         // Without a keyring it reads and stays as it is.
         TEST_KEY.with(|k| k.set(None));
-        assert_eq!(read(&p), Read::Data(b"{\"old\":true}".to_vec()));
+        assert_eq!(read(&p, key()), Read::Data(b"{\"old\":true}".to_vec()));
         assert_eq!(std::fs::read(&p).unwrap(), b"{\"old\":true}");
         // And is written as before.
-        write(&p, b"{\"old\":false}").unwrap();
+        write(&p, b"{\"old\":false}", key()).unwrap();
         assert_eq!(std::fs::read(&p).unwrap(), b"{\"old\":false}");
         // With one, reading it seals it.
         TEST_KEY.with(|k| k.set(Some([7; 32])));
-        assert_eq!(read(&p), Read::Data(b"{\"old\":false}".to_vec()));
+        assert_eq!(read(&p, key()), Read::Data(b"{\"old\":false}".to_vec()));
         assert!(is_sealed(&std::fs::read(&p).unwrap()));
-        assert_eq!(read(&p), Read::Data(b"{\"old\":false}".to_vec()));
+        assert_eq!(read(&p, key()), Read::Data(b"{\"old\":false}".to_vec()));
         std::fs::remove_dir_all(&d).ok();
     }
 
@@ -220,19 +233,19 @@ mod tests {
     fn unreadable_is_never_written_over() {
         let d = dir("lock");
         let p = d.join("a.json");
-        write(&p, b"kept").unwrap();
+        write(&p, b"kept", key()).unwrap();
         let sealed = std::fs::read(&p).unwrap();
         // The keyring can't be reached: locked, and the file stays.
         TEST_KEY.with(|k| k.set(None));
-        assert_eq!(read(&p), Read::Locked);
+        assert_eq!(read(&p, key()), Read::Locked);
         assert_eq!(std::fs::read(&p).unwrap(), sealed);
         // The keyring answers with another key: set aside, a new file starts.
         TEST_KEY.with(|k| k.set(Some([8; 32])));
-        assert_eq!(read(&p), Read::Missing);
+        assert_eq!(read(&p, key()), Read::Missing);
         let kept: Vec<_> = std::fs::read_dir(&d).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().contains(".unreadable-")).map(|e| std::fs::read(e.path()).unwrap()).collect();
         assert_eq!(kept, [sealed]);
-        write(&p, b"new").unwrap();
-        assert_eq!(read(&p), Read::Data(b"new".to_vec()));
+        write(&p, b"new", key()).unwrap();
+        assert_eq!(read(&p, key()), Read::Data(b"new".to_vec()));
         delete(&p);
         crate::intact::forget(&d);
         assert!(std::fs::read_dir(&d).unwrap().next().is_none());

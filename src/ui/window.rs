@@ -66,6 +66,7 @@ impl Window {
         let win = adw::ApplicationWindow::builder().application(app).title("SendCtrl").default_width(400).default_height(800).width_request(360).height_request(120).build();
         crate::ui::calm::dialogs(&win);
         crate::ui::inview::pages(&win);
+        crate::ui::touchtext::install(&win);
         crate::ui::cover::install(&win, &toasts);
         let this = Self(Rc::new(Inner {
             app: app.clone(),
@@ -270,6 +271,13 @@ impl Window {
                 self.changed(Changed::History);
                 if self.visible() && !self.locked() {
                     request::message_page(self, &sender, &text);
+                    let w = self.clone();
+                    glib::spawn_future_local(async move {
+                        static SAID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+                        if gio::spawn_blocking(crate::data::history::waiting).await.unwrap_or(false) && !SAID.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                            w.toast(t("Saved as soon as this phone's keyring answers. Leave SendCtrl open until then."));
+                        }
+                    });
                 }
                 if !self.0.win.is_active() {
                     let n = gio::Notification::new(&f("Message from {name}", &[("name", &sender.alias)]));

@@ -9,6 +9,10 @@ use crate::i18n::{f, t};
 use crate::ui::widgets::{self, section};
 use crate::ui::window::{Changed, Window};
 
+fn waits() -> adw::ActionRow {
+    widgets::row(Some("system-lock-screen-symbolic"), t("Waiting for the keyring"), Some(t("Your history can't be read yet, because this phone's keyring isn't answering.")))
+}
+
 pub fn view(win: &Window) -> gtk::ScrolledWindow {
     let (sw, col) = widgets::page_column();
 
@@ -136,6 +140,9 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
             let set = gtk::Button::builder().label(t("Set a PIN")).css_classes(["suggested-action"]).build();
             crate::ui::widgets::wrap_name(&later);
             crate::ui::widgets::wrap_name(&set);
+            for l in [&later, &set].into_iter().filter_map(|b| b.child().and_downcast::<gtk::Label>()) {
+                crate::ui::widgets::share_fits(&l, 2, 40 + 32 + 32 + 8 + 2 * 24);
+            }
             buttons.append(&later);
             buttons.append(&set);
             card.append(&title);
@@ -204,12 +211,29 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
             let (w, list, nr) = (w.clone(), list.clone(), nr.clone());
             nr.set(nr.get() + 1);
             let this = nr.get();
+            let done = std::rc::Rc::new(std::cell::Cell::new(false));
+            if list.first_child().is_none() {
+                let (list, nr, done) = (list.clone(), nr.clone(), done.clone());
+                gtk::glib::timeout_add_local_once(crate::ui::history::SOON, move || {
+                    if nr.get() == this && !done.get() {
+                        list.append(&waits());
+                    }
+                });
+            }
             crate::rt::spawn_local(async move {
-                let items = history::load().await;
+                let (items, read) = history::load().await;
+                done.set(true);
                 if nr.get() != this {
                     return;
                 }
                 crate::ui::history::clear_rows(&list);
+                if !read {
+                    crate::ui::history::again(&w, &list);
+                }
+                if items.is_empty() && !read {
+                    list.append(&waits());
+                    return;
+                }
                 if items.is_empty() {
                     let r = widgets::row(Some("folder-download-symbolic"), t("Nothing received yet"), Some(&f("Files are saved in {folder}", &[("folder", &w.engine().config().destination.display())])));
                     list.append(&r);

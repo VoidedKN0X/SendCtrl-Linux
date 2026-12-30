@@ -133,7 +133,7 @@ pub fn page(win: &Window, id: &str) -> adw::NavigationPage {
                     // A message travels as a file named after a random id: show its text.
                     let text = tr.message.as_deref().map(|m| m.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|m| !m.is_empty());
                     let r = widgets::row(Some(widgets::mime_icon(&file.mime)), text.as_deref().unwrap_or(&file.name), None);
-                    r.set_title_lines(1);
+                    r.set_title_lines(3);
                     let st = gtk::Image::from_icon_name(file_icon(file.state));
                     r.add_suffix(&st);
                     list.append(&r);

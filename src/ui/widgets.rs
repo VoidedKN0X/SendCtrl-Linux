@@ -8,7 +8,7 @@ use crate::i18n::t;
 /// Mono, upper-case section label ("NEARBY DEVICES"), with optional widgets at the end.
 pub fn section(text: &str, trailing: &[&gtk::Widget]) -> gtk::Box {
     let b = gtk::Box::builder().spacing(6).margin_start(16).margin_end(4).margin_top(18).margin_bottom(8).build();
-    let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["ctrl-label"]).build();
+    let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["ctrl-label"]).build();
     b.append(&l);
     for w in trailing {
         b.append(*w);
@@ -71,8 +71,11 @@ pub fn segment(options: &[(&str, String)], selected: &str, on_pick: impl Fn(&str
     let on_pick = std::rc::Rc::new(on_pick);
     let mut first: Option<gtk::ToggleButton> = None;
     for (key, label) in options {
-        // The label shortens (…) rather than widen the row past the screen with large text.
-        let tb = gtk::ToggleButton::builder().child(&gtk::Label::builder().label(label.as_str()).ellipsize(gtk::pango::EllipsizeMode::End).build()).tooltip_text(label.as_str()).active(*key == selected).css_classes(["seg"]).build();
+        // The label gets smaller, or shortens (…), rather than widen the row past the screen with large text.
+        let l = gtk::Label::builder().label(label.as_str()).ellipsize(gtk::pango::EllipsizeMode::End).build();
+        let n = options.len() as i32;
+        share_fits(&l, n, 48 + 4 * (n - 1) + 14 * n);
+        let tb = gtk::ToggleButton::builder().child(&l).tooltip_text(label.as_str()).active(*key == selected).css_classes(["seg"]).build();
         if let Some(f) = &first {
             tb.set_group(Some(f));
         } else {
@@ -391,5 +394,51 @@ pub fn follows_width(view: &gtk::TextView) {
                 gtk::glib::ControlFlow::Break
             });
         }
+    });
+}
+
+/// Smaller letters when the widest word of `l` is wider than `room`.
+pub fn word_fits(l: &gtk::Label, room: i32) {
+    word_fits_to(l, room, 0.65);
+}
+
+/// The word on one of `n` equally wide buttons beside each other: smaller letters (at 200 % never smaller than normal ones)
+/// before anything of it is cut off. `outer`: what of the window's width isn't theirs, their own padding too.
+pub fn share_fits(l: &gtk::Label, n: i32, outer: i32) {
+    crate::ui::fit::when_sized(l, move |l, width| {
+        let ellipsis = l.ellipsize();
+        l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+        word_fits_to(l, (width.min(680) - outer) / n, 0.5);
+        l.set_ellipsize(ellipsis);
+    });
+}
+
+fn word_fits_to(l: &gtk::Label, room: i32, least: f64) {
+    l.set_attributes(None);
+    l.set_wrap_mode(gtk::pango::WrapMode::Word);
+    let mut scale = 1.0;
+    for _ in 0..3 {
+        let word = l.measure(gtk::Orientation::Horizontal, -1).0;
+        if word <= room || room <= 0 {
+            break;
+        }
+        scale = f64::max(scale * room as f64 / word as f64 * 0.98, least);
+        let small = gtk::pango::AttrList::new();
+        small.insert(gtk::pango::AttrFloat::new_scale(scale));
+        l.set_attributes(Some(&small));
+    }
+    l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+}
+
+/// The name in the tab bar's pill: smaller letters when the bar, with the icons beside it, would be wider than the window.
+pub fn tab_fits(bar: &gtk::Box, name: &gtk::Label) {
+    let bar = bar.downgrade();
+    crate::ui::fit::when_sized(name, move |l, width| {
+        let Some(bar) = bar.upgrade() else { return };
+        l.set_attributes(None);
+        l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+        let wide = |w: &gtk::Widget| w.measure(gtk::Orientation::Horizontal, -1).0;
+        word_fits(l, width - 52 - (wide(bar.upcast_ref()) - wide(l.upcast_ref())));
+        l.set_ellipsize(gtk::pango::EllipsizeMode::End);
     });
 }

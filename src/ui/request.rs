@@ -71,7 +71,7 @@ pub fn page(win: &Window, r: &net::Request) {
     let list = widgets::list();
     for file in &r.files {
         let row = widgets::row(Some(widgets::mime_icon(&file.file_type)), &file.file_name, Some(&widgets::bytes(file.size)));
-        row.set_title_lines(2);
+        row.set_title_lines(3);
         let cb = gtk::CheckButton::builder().active(true).valign(gtk::Align::Center).build();
         let (checked, id) = (checked.clone(), file.id.clone());
         cb.connect_toggled(move |cb| {

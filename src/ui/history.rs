@@ -80,7 +80,7 @@ pub fn entry_row(win: &Window, e: &Entry) -> adw::ActionRow {
     let (icon, title) = if e.is_message() { ("mail-send-symbolic", e.text.lines().next().unwrap_or("").chars().take(80).collect::<String>()) } else { (widgets::mime_icon(&e.mime), e.name.clone()) };
     let sub = if e.is_message() { format!("{} · {}", e.sender, widgets::when(e.time)) } else { format!("{} · {} · {}", e.sender, widgets::bytes(e.size), widgets::when(e.time)) };
     let r = widgets::row(Some(icon), &title, Some(&sub));
-    r.set_title_lines(1);
+    r.set_title_lines(3);
     r.set_activatable(true);
     {
         let (w, e) = (win.clone(), e.clone());
@@ -142,6 +142,33 @@ fn delete(win: &Window, e: &Entry) {
     d.present(Some(win.widget()));
 }
 
+thread_local! {
+    static AGAIN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The keyring didn't answer: the history is asked for again in a while, as long as it is on the screen.
+pub fn again(win: &Window, shown: &impl IsA<gtk::Widget>) {
+    if AGAIN.replace(true) {
+        return;
+    }
+    let (w, l) = (win.clone(), shown.upcast_ref::<gtk::Widget>().downgrade());
+    glib::timeout_add_seconds_local_once(5, move || {
+        AGAIN.set(false);
+        if l.upgrade().is_some_and(|l| l.is_mapped()) {
+            w.changed(Changed::History);
+        }
+    });
+}
+
+/// So long without an answer, and the screen says what it waits for: the question about the keyring's password can stay up
+/// for minutes.
+pub const SOON: std::time::Duration = std::time::Duration::from_millis(800);
+
+fn waits(empty: &adw::StatusPage) {
+    empty.set_title(t("Waiting for the keyring"));
+    empty.set_description(Some(t("Your history can't be read yet, because this phone's keyring isn't answering.")));
+}
+
 pub fn page(win: &Window) -> adw::NavigationPage {
     let (sw, col) = widgets::page_column();
     col.set_margin_top(8);
@@ -163,20 +190,39 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         });
     }
     let fill = {
-        let (w, list, stack, clear) = (win.clone(), list.clone(), stack.clone(), clear.clone());
+        let (w, list, stack, clear, empty) = (win.clone(), list.clone(), stack.clone(), clear.clone(), empty.clone());
         let nr = std::rc::Rc::new(std::cell::Cell::new(0u32));
         move || {
-            let (w, list, stack, clear, nr) = (w.clone(), list.clone(), stack.clone(), clear.clone(), nr.clone());
+            let (w, list, stack, clear, empty, nr) = (w.clone(), list.clone(), stack.clone(), clear.clone(), empty.clone(), nr.clone());
             nr.set(nr.get() + 1);
             let this = nr.get();
+            let done = std::rc::Rc::new(std::cell::Cell::new(false));
+            if list.first_child().is_none() {
+                let (stack, empty, clear, nr, done) = (stack.clone(), empty.clone(), clear.clone(), nr.clone(), done.clone());
+                glib::timeout_add_local_once(SOON, move || {
+                    if nr.get() == this && !done.get() {
+                        waits(&empty);
+                        stack.set_visible_child_name("empty");
+                        clear.set_sensitive(false);
+                    }
+                });
+            }
             crate::rt::spawn_local(async move {
-                let items = history::load().await;
+                let (items, read) = history::load().await;
+                done.set(true);
                 if nr.get() != this {
                     return;
                 }
                 clear_rows(&list);
+                if read {
+                    empty.set_title(t("Nothing received yet"));
+                    empty.set_description(Some(t("Files and messages sent to you show up here.")));
+                } else {
+                    waits(&empty);
+                    again(&w, &stack);
+                }
                 stack.set_visible_child_name(if items.is_empty() { "empty" } else { "list" });
-                clear.set_sensitive(!items.is_empty());
+                clear.set_sensitive(read && !items.is_empty());
                 for e in items {
                     list.append(&entry_row(&w, &e));
                 }
