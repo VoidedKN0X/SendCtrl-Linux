@@ -4,6 +4,18 @@ What changed in each release of SendCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SendCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.22 (2026-12-30)
+
+**"Forgot PIN?"** now asks this phone's keyring first. When the keyring was shut and its question was closed or not answered, the receive history was cleared and only then it turned out that the lock couldn't go. Now nothing is deleted until the keyring is open. (Seen on a PC with the phone's system.)
+
+**Very large text:** the hints in empty fields get smaller letters instead of being cut off, and long words in the German and French texts break where they should.
+
+**Screen readers:** the two fields for a PIN are read out with their name.
+
+**German dates** are written with their dot ("29. Dez."), and one line in About ("Google-free, telemetry-free") that was in English in every language is translated.
+
+Tested on a PC with the phone's system: 15 pages and small windows, light and dark, in normal and in very large text, in English, German and French, upright and on its side; the keyring shut, refused, and opened later, with and without a PIN, with the history there again, and with the newer keyring service oo7, new and moved over; the PIN page with a keyboard and by touch, "Forgot PIN?" refused and agreed to; 400 starts, half of them locked. On a Fairphone 6: the update from 1.0.21 with a PIN, a wrong and the right PIN, "Forgot PIN?" refused, five starts while locked. Not tried: sending to and from other devices in a real network, the phone's own password prompt and fingerprint reader.
+
 ## v1.0.21 (2026-12-30)
 
 **The phone's keyring still shut** (for example after a start unlocked by finger): the history and "Recently received" say that they wait for the keyring, instead of staying empty or "Nothing received yet", and show themselves as soon as the keyring is open. You can type its password at leisure; SendCtrl receives nothing until then, as the Receive page says. What arrives while the keyring stays closed (its question answered with no) is kept and put in the history as soon as it opens. A PIN typed meanwhile waits for the answer and says that too, instead of failing after a few seconds.
