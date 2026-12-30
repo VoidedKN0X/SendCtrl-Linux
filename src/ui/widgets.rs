@@ -311,6 +311,7 @@ pub fn choice_row(parent: &impl IsA<gtk::Widget>, title: &str, icon: Option<&str
 /// An entry row that saves when you press Enter or leave it.
 pub fn entry_row(title: &str, value: &str, on: impl Fn(&str) + 'static) -> adw::EntryRow {
     let r = adw::EntryRow::builder().title(glib_escape(title)).text(value).show_apply_button(true).build();
+    crate::ui::hint::fits(&r);
     r.connect_apply(move |r| on(r.text().as_str()));
     r
 }
@@ -441,4 +442,15 @@ pub fn tab_fits(bar: &gtk::Box, name: &gtk::Label) {
         word_fits(l, width - 52 - (wide(bar.upcast_ref()) - wide(l.upcast_ref())));
         l.set_ellipsize(gtk::pango::EllipsizeMode::End);
     });
+}
+
+/// The name of a field for a screen reader, where the field shows it as a hint only.
+pub fn said_as(e: &impl IsA<gtk::Editable>, name: &str) {
+    let e: &gtk::Editable = e.as_ref();
+    // (An entry has the focus itself; in an entry row it is the text in it, named by a label that may be empty.)
+    e.update_property(&[gtk::accessible::Property::Label(name)]);
+    if let Some(typed) = e.delegate().and_downcast::<gtk::Text>() {
+        typed.reset_relation(gtk::AccessibleRelation::LabelledBy);
+        typed.update_property(&[gtk::accessible::Property::Label(name)]);
+    }
 }

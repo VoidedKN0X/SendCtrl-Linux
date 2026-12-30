@@ -43,6 +43,7 @@ fn change_pin(win: &Window, f: impl FnOnce(&mut prefs::Prefs)) -> bool {
 /// Asks for the PIN other devices must enter to send to you.
 pub fn set_receive_pin(win: &Window, done: impl Fn(bool) + 'static) {
     let entry = gtk::PasswordEntry::builder().show_peek_icon(true).activates_default(true).build();
+    crate::ui::widgets::said_as(&entry, t("Receive PIN"));
     entry.add_css_class("card");
     let d = adw::AlertDialog::new(Some(t("Receive PIN")), Some(t("Devices that send to you must enter this PIN first. Use letters or digits.")));
     d.set_extra_child(Some(&entry));
@@ -560,7 +561,7 @@ fn footer(win: &Window) -> gtk::Box {
     let w = win.clone();
     b.connect_clicked(move |_| open_page(&w, SPONSOR_URL));
     foot.append(&b);
-    foot.append(&gtk::Label::builder().label("GOOGLE-FREE · TELEMETRY-FREE · ARM64").justify(gtk::Justification::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["footer-badges"]).build());
+    foot.append(&gtk::Label::builder().label(t("GOOGLE-FREE · TELEMETRY-FREE · ARM64")).justify(gtk::Justification::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["footer-badges"]).build());
     foot.append(&gtk::Label::builder().label(f("SendCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).css_classes(["dim-label", "caption"]).build());
     foot
 }

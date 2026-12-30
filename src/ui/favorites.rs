@@ -34,6 +34,7 @@ fn send_to(win: &Window, fav: &Favorite) {
 
 fn rename(win: &Window, fav: &Favorite) {
     let entry = adw::EntryRow::builder().title(t("Name")).text(&fav.alias).build();
+    crate::ui::hint::fits(&entry);
     let lb = widgets::list();
     lb.append(&entry);
     let d = adw::AlertDialog::new(Some(t("Rename")), None);

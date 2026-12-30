@@ -104,6 +104,7 @@ pub fn paste(win: &Window) {
 /// A receiver wants a PIN.
 pub fn ask_pin(win: &Window, peer: &str, wrong: bool, reply: oneshot::Sender<Option<String>>) {
     let entry = gtk::PasswordEntry::builder().show_peek_icon(true).activates_default(true).build();
+    crate::ui::widgets::said_as(&entry, t("PIN"));
     entry.add_css_class("card");
     let body = if wrong { f("Wrong PIN. Enter the PIN {name} shows.", &[("name", &peer)]) } else { f("{name} asks for a PIN. Enter the PIN it shows.", &[("name", &peer)]) };
     let d = adw::AlertDialog::new(Some(t("PIN")), Some(&body));
@@ -131,7 +132,9 @@ pub fn ask_pin(win: &Window, peer: &str, wrong: bool, reply: oneshot::Sender<Opt
 /// Adds a device by address (IP, or IP:port).
 pub fn by_address(win: &Window) {
     let entry = adw::EntryRow::builder().title(t("IP address")).build();
+    crate::ui::hint::fits(&entry);
     let port = adw::EntryRow::builder().title(t("Port")).text(win.engine().config().port.to_string()).input_purpose(gtk::InputPurpose::Digits).build();
+    crate::ui::hint::fits(&port);
     let lb = widgets::list();
     lb.append(&entry);
     lb.append(&port);

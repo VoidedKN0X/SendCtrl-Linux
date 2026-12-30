@@ -141,7 +141,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
             crate::ui::widgets::wrap_name(&later);
             crate::ui::widgets::wrap_name(&set);
             for l in [&later, &set].into_iter().filter_map(|b| b.child().and_downcast::<gtk::Label>()) {
-                crate::ui::widgets::share_fits(&l, 2, 40 + 32 + 32 + 8 + 2 * 24);
+                crate::ui::widgets::share_fits(&l, 2, 40 + 32 + 32 + 8 + 4 * 17);
             }
             buttons.append(&later);
             buttons.append(&set);

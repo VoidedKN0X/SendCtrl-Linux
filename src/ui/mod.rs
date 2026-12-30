@@ -23,6 +23,7 @@ pub mod fit;
 pub mod touchtext;
 pub mod transfer;
 pub mod webshare;
+pub mod hint;
 pub mod widgets;
 pub mod window;
 
