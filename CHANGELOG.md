@@ -4,6 +4,14 @@ What changed in each release of SendCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SendCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.21 (2026-12-30)
+
+**The phone's keyring still shut** (for example after a start unlocked by finger): the history and "Recently received" say that they wait for the keyring, instead of staying empty or "Nothing received yet", and show themselves as soon as the keyring is open. You can type its password at leisure; SendCtrl receives nothing until then, as the Receive page says. What arrives while the keyring stays closed (its question answered with no) is kept and put in the history as soon as it opens. A PIN typed meanwhile waits for the answer and says that too, instead of failing after a few seconds.
+
+**Very large text:** titles, buttons and the name of the page in the tab bar fit, and long words break less often.
+
+Tested on a PC with the phone's system: 13 pages and small windows, light and dark, in normal and in very large text, in English, German and French, upright and on its side; the keyring shut, refused, and opened after 25 seconds, with and without a PIN, with the history there again; files and a message received from a second SendCtrl before and after that; the PIN page with a keyboard and by touch, "Forgot PIN?" refused and agreed to; 400 starts, half of them locked. On a Fairphone 6: the update from 1.0.20 with a PIN, a wrong and the right PIN, "Forgot PIN?" refused, five starts while locked. Not tried: sending to and from other devices in a real network, the phone's own password prompt and fingerprint reader.
+
 ## v1.0.20 (2026-12-30)
 
 With the phone on its side, the page for your PIN goes back to its top after a wrong PIN, so you see "Wrong PIN" or how long to wait. Before, that text stayed out of sight when you had scrolled down to the lower digits. When you close the question for the phone's password after "Forgot PIN?", SendCtrl says that nothing was deleted and you can go on with your PIN. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.19 with a PIN, a wrong PIN refused, "Forgot PIN?" refused, PIN changed, after a restart the old one is refused and the new one opens. On a PC with the phone's system: the lock page on its side at two text sizes with wrong PINs, the wait and the right PIN, "Forgot PIN?" in every way with a stand-in for the phone's password, and 100 starts with and without a PIN. Not tried: turning the phone itself, a real finger.
