@@ -1,5 +1,7 @@
 {
 "Touch the fingerprint sensor": "Raak de vingerafdruksensor aan",
+"Confirm with your phone's password": "Bevestig met het wachtwoord van je telefoon",
+"Couldn't confirm it's you. Nothing was deleted.": "Kon niet bevestigen dat jij het bent. Er is niets verwijderd.",
  "1 item": "1 item",
  "1 item shared · plain HTTP, as browsers don't accept this phone's certificate": "1 item gedeeld · gewone HTTP, want browsers aanvaarden het certificaat van deze telefoon niet",
  "A browser wants the shared files": "Een browser wil de gedeelde bestanden",
@@ -28,7 +30,6 @@
  "Close the progress screen when everything has arrived": "Sluit het voortgangsscherm als alles binnen is",
  "Connect to Wi-Fi or start a hotspot first": "Maak eerst verbinding met wifi of start een hotspot",
  "Copied": "Gekopieerd",
- "Couldn't confirm it's you": "Kon niet bevestigen dat jij het bent",
  "Couldn't listen on port {port}: {error}": "Kon niet luisteren op poort {port}: {error}",
  "Couldn't open the keyring.": "Kon de sleutelbos niet openen.",
  "Create checksums": "Controlesommen maken",

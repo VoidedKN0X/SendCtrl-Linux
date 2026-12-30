@@ -1,5 +1,7 @@
 {
 "Touch the fingerprint sensor": "Touchez le capteur d'empreintes",
+"Confirm with your phone's password": "Confirmez avec le mot de passe de votre téléphone",
+"Couldn't confirm it's you. Nothing was deleted.": "Impossible de confirmer que c'est vous. Rien n'a été supprimé.",
  "1 item": "1 élément",
  "1 item shared · plain HTTP, as browsers don't accept this phone's certificate": "1 élément partagé · HTTP simple, car les navigateurs n'acceptent pas le certificat de ce téléphone",
  "A browser wants the shared files": "Un navigateur demande les fichiers partagés",
@@ -28,7 +30,6 @@
  "Close the progress screen when everything has arrived": "Fermer l'écran de progression une fois tout reçu",
  "Connect to Wi-Fi or start a hotspot first": "Connectez-vous d'abord au Wi-Fi ou activez un point d'accès",
  "Copied": "Copié",
- "Couldn't confirm it's you": "Impossible de confirmer que c'est vous",
  "Couldn't listen on port {port}: {error}": "Impossible d'écouter sur le port {port} : {error}",
  "Couldn't open the keyring.": "Impossible d'ouvrir le trousseau de clés.",
  "Create checksums": "Créer des sommes de contrôle",
