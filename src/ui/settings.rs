@@ -220,6 +220,20 @@ fn send_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
     g
 }
 
+/// A port this phone can receive on.
+fn own_port(text: &str) -> Option<u16> {
+    text.trim().parse::<u16>().ok().filter(|n| *n >= 1024)
+}
+
+fn multicast(text: &str) -> Option<std::net::Ipv4Addr> {
+    text.trim().parse::<std::net::Ipv4Addr>().ok().filter(|a| a.is_multicast())
+}
+
+/// Marks a text in `e` that won't be saved.
+fn marked(e: &adw::EntryRow, right: fn(&str) -> bool) {
+    e.connect_changed(move |e| if right(&e.text()) { e.remove_css_class("error") } else { e.add_css_class("error") });
+}
+
 fn network_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
     let g = group(Some(t("Network")), Some(t("Changes to the port, encryption and multicast address restart receiving.")));
     let w = win.clone();
@@ -251,8 +265,8 @@ fn network_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
         },
     ));
     let w = win.clone();
-    let port = entry_row(t("Port"), &p.port.to_string(), move |v| match v.trim().parse::<u16>() {
-        Ok(n) if n >= 1024 => {
+    let port = entry_row(t("Port"), &p.port.to_string(), move |v| match own_port(v) {
+        Some(n) => {
             prefs::update(|p| p.port = n);
             changed(&w);
             if n != 53317 {
@@ -266,6 +280,7 @@ fn network_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
         _ => w.toast(t("Use a port from 1024 to 65535")),
     });
     port.set_input_purpose(gtk::InputPurpose::Digits);
+    marked(&port, |v| own_port(v).is_some());
     g.add(&port);
     let w = win.clone();
     g.add(&switch_row(t("Encryption"), Some(t("HTTPS with this phone's own certificate. Every LocalSend app has it on")), Some("channel-secure-symbolic"), p.https, move |on| {
@@ -276,13 +291,15 @@ fn network_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
         }
     }));
     let w = win.clone();
-    g.add(&entry_row(t("Multicast address"), &p.multicast_group, move |v| match v.trim().parse::<std::net::Ipv4Addr>() {
-        Ok(a) if a.is_multicast() => {
+    let group_row = entry_row(t("Multicast address"), &p.multicast_group, move |v| match multicast(v) {
+        Some(a) => {
             prefs::update(|p| p.multicast_group = a.to_string());
             changed(&w);
         }
-        _ => w.toast(t("Use a multicast address such as 224.0.0.167")),
-    }));
+        None => w.toast(t("Use a multicast address such as 224.0.0.167")),
+    });
+    marked(&group_row, |v| multicast(v).is_some());
+    g.add(&group_row);
     let w = win.clone();
     g.add(&choice_row(
         win.widget(),

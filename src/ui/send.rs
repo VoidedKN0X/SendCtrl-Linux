@@ -129,6 +129,21 @@ pub fn ask_pin(win: &Window, peer: &str, wrong: bool, reply: oneshot::Sender<Opt
     });
 }
 
+fn port_number(text: &str) -> Option<u16> {
+    text.trim().parse::<u16>().ok().filter(|p| *p > 0)
+}
+
+/// The address and the port to look at: a port behind the address ("10.0.0.5:53318") goes before the one in its own
+/// field. None when there is no address or a port is wrong.
+fn address(host: &str, port: &str) -> Option<(String, u16)> {
+    let (host, port) = (host.trim(), port_number(port)?);
+    let (host, port) = match host.rsplit_once(':').filter(|(h, _)| !h.contains(':')) {
+        Some((h, p)) => (h.trim(), port_number(p)?),
+        None => (host, port),
+    };
+    (!host.is_empty()).then(|| (host.to_string(), port))
+}
+
 /// Adds a device by address (IP, or IP:port).
 pub fn by_address(win: &Window) {
     let entry = adw::EntryRow::builder().title(t("IP address")).build();
@@ -143,21 +158,25 @@ pub fn by_address(win: &Window) {
     d.add_responses(&[("cancel", t("Cancel")), ("ok", t("Add"))]);
     d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     d.set_default_response(Some("ok"));
+    d.set_response_enabled("ok", false);
+    // Off until there is an address and a right port; a wrong text is marked.
+    for e in [&entry, &port] {
+        let (d2, entry, port) = (d.downgrade(), entry.downgrade(), port.downgrade());
+        e.connect_changed(move |_| {
+            let (Some(d), Some(entry), Some(port)) = (d2.upgrade(), entry.upgrade(), port.upgrade()) else { return };
+            let host = entry.text();
+            let mark = |e: &adw::EntryRow, wrong: bool| if wrong { e.add_css_class("error") } else { e.remove_css_class("error") };
+            mark(&port, port_number(&port.text()).is_none());
+            mark(&entry, !host.trim().is_empty() && address(&host, "1").is_none());
+            d.set_response_enabled("ok", address(&host, &port.text()).is_some());
+        });
+    }
     let w = win.clone();
     d.connect_response(None, move |_, r| {
         if r != "ok" {
             return;
         }
-        let mut host = entry.text().trim().to_string();
-        let mut p: u16 = port.text().trim().parse().unwrap_or(53317);
-        if let Some((h, pp)) = host.rsplit_once(':').filter(|(h, _)| !h.contains(':'))
-            && let Ok(n) = pp.parse() {
-                p = n;
-                host = h.to_string();
-            }
-        if host.is_empty() {
-            return;
-        }
+        let Some((host, p)) = address(&entry.text(), &port.text()) else { return };
         let w = w.clone();
         w.toast(&f("Looking for {address}…", &[("address", &host)]));
         let e = w.engine();
@@ -422,4 +441,19 @@ pub fn selection_page(win: &Window) -> adw::NavigationPage {
         add.connect_clicked(move |_| pick_files(&w));
     }
     widgets::sub_page(t("Selection"), "selection", &sw, &[add.upcast_ref()])
+}
+
+#[cfg(test)]
+mod address_tests {
+    use super::address;
+
+    #[test]
+    fn a_wrong_port_is_not_another_port() {
+        assert_eq!(address(" 10.0.0.5 ", "53317"), Some(("10.0.0.5".into(), 53317)));
+        assert_eq!(address("10.0.0.5:4000", "53317"), Some(("10.0.0.5".into(), 4000)));
+        assert_eq!(address("fe80::1", "53317"), Some(("fe80::1".into(), 53317)));
+        for (host, port) in [("", "53317"), ("10.0.0.5", "x"), ("10.0.0.5", ""), ("10.0.0.5", "70000"), ("10.0.0.5", "0"), ("10.0.0.5:4x", "53317")] {
+            assert_eq!(address(host, port), None, "{host} {port}");
+        }
+    }
 }
