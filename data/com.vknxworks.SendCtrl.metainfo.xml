@@ -86,6 +86,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.23" date="2026-12-31">
+      <description>
+        <p>A wrong port is no longer another port. When you added a device by its address with a port that is no number, SendCtrl tried port 53317 without a word. Now a wrong address or port is marked in red and Add stays off until it's right. In the settings, a port or multicast address that can't be used is marked too.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SendCtrl-Linux/releases/tag/v1.0.23</url>
+    </release>
     <release version="1.0.22" date="2026-12-30">
       <url type="details">https://github.com/VoidedKN0X/SendCtrl-Linux/releases/tag/v1.0.22</url>
     </release>

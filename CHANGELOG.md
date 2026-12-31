@@ -4,6 +4,14 @@ What changed in each release of SendCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SendCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.23 (2026-12-31)
+
+**Fixed:** **A wrong port is no longer another port.** When you added a device by its address with a port that is no number, SendCtrl tried port 53317 without a word. Now a wrong address or port is marked in red and Add stays off until it's right. In the settings, a port or multicast address that can't be used is marked too.
+
+After a window to save a file, the app could now and then close by itself; that is fixed. With the phone on its side and back upright, a large number no longer keeps the window too wide.
+
+Tested on a PC with the phone's system and a second SendCtrl as the other device: a file and a text sent, a file and a text received, the files compared byte by byte; the PIN for receiving; a file fetched through the link page; a favourite added, renamed and kept; an entry of the history copied and deleted, the history cleared; the settings changed and looked at again after a restart; name and port saved to a file, changed and read back; 400 starts with and without a PIN. On a Fairphone 6: the update from 1.0.22 with a PIN, a wrong and the right PIN. Not tried: another app than SendCtrl on the other side with this version, and a real network.
+
 ## v1.0.22 (2026-12-30)
 
 **"Forgot PIN?"** now asks this phone's keyring first. When the keyring was shut and its question was closed or not answered, the receive history was cleared and only then it turned out that the lock couldn't go. Now nothing is deleted until the keyring is open. (Seen on a PC with the phone's system.)
