@@ -4,6 +4,18 @@ What changed in each release of SendCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SendCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.24 (2027-01-01)
+
+**Fixed**
+
+- With the phone on its side and the keyboard open there is only a low strip left for the app. The field you type in now stays in sight there in more cases, also with very large text
+- Settings at very large text: what is chosen stands below its name, so long words there are no longer broken into pieces
+- The title of Settings keeps its whole word at very large text after the phone was turned upright
+- A file of the app that is read at the very moment it is saved for the first time no longer counts as damaged
+- A newer library for the connection with the phone's keyring, where the app keeps its keys
+
+Tested on a PC with the phone's system and a made-up second device: it is found, made a favourite and renamed; a file shared by link, the history, Settings at very large text in French; 400 starts with and without a PIN. On a Fairphone 6: the update from 1.0.23 with a PIN, a wrong and the right PIN, five starts while locked. Not tried: another phone.
+
 ## v1.0.23 (2026-12-31)
 
 **Fixed:** **A wrong port is no longer another port.** When you added a device by its address with a port that is no number, SendCtrl tried port 53317 without a word. Now a wrong address or port is marked in red and Add stays off until it's right. In the settings, a port or multicast address that can't be used is marked too.
