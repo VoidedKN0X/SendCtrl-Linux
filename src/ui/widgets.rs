@@ -263,13 +263,29 @@ pub fn switch_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, activ
     r
 }
 
+/// `end` at the end of row `r`; with large text below its words: beside it these had room for a few letters only.
+fn add_end(r: &adw::ActionRow, end: &impl IsA<gtk::Widget>) {
+    let large = gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 98304 * 14 / 10);
+    let mut c = r.child().filter(|_| large).and_then(|b| b.first_child());
+    while let Some(x) = c {
+        c = x.next_sibling();
+        if let Some(words) = x.downcast_ref::<gtk::Box>().filter(|x| x.has_css_class("title")) {
+            end.set_halign(gtk::Align::Start);
+            end.set_margin_top(4);
+            words.append(end);
+            return;
+        }
+    }
+    r.add_suffix(end);
+}
+
 /// A row that shows the current value; tapping it opens a list to pick another (GroupChoice).
 pub fn choice_row(parent: &impl IsA<gtk::Widget>, title: &str, icon: Option<&str>, options: Vec<(String, String)>, selected: &str, on: impl Fn(&str) + 'static) -> adw::ActionRow {
     let r = row(icon, title, None);
     let value = gtk::Label::builder().css_classes(["ctrl-meta"]).wrap(true).justify(gtk::Justification::Right).xalign(1.0).max_width_chars(14).build();
     let cur = options.iter().find(|o| o.0 == selected).map(|o| o.1.clone()).unwrap_or_default();
     value.set_label(&cur);
-    r.add_suffix(&value);
+    add_end(&r, &value);
     r.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
     r.set_activatable(true);
     let on = std::rc::Rc::new(on);
@@ -362,21 +378,16 @@ pub fn wraps(content: adw::ButtonContent) -> adw::ButtonContent {
 pub fn fit_title(title: &gtk::Label, outer: i32) {
     // (The page isn't made wider by it before it is shown.)
     title.set_ellipsize(gtk::pango::EllipsizeMode::End);
-    title.connect_map(move |l| {
-        l.add_tick_callback(move |l, _| {
-            let Some(root) = l.root().filter(|w| w.width() > 0) else { return gtk::glib::ControlFlow::Continue };
-            // (The window may have grown past the screen with this very title.)
-            let screen = root.surface().and_then(|s| s.display().monitor_at_surface(&s)).map_or(0, |m| m.geometry().width());
-            let room = (if screen > 0 { root.width().min(screen) } else { root.width() }) - outer;
-            l.set_attributes(None);
-            let whole = l.measure(gtk::Orientation::Horizontal, -1).1;
-            if whole > room && room > 0 {
-                let small = gtk::pango::AttrList::new();
-                small.insert(gtk::pango::AttrFloat::new_scale(room as f64 / whole as f64 * 0.97));
-                l.set_attributes(Some(&small));
-            }
-            gtk::glib::ControlFlow::Break
-        });
+    // (Again when the phone is turned: what fits on its side is too wide upright.)
+    crate::ui::fit::when_sized(title, move |l, width| {
+        let room = width - outer;
+        l.set_attributes(None);
+        let whole = l.measure(gtk::Orientation::Horizontal, -1).1;
+        if whole > room && room > 0 {
+            let small = gtk::pango::AttrList::new();
+            small.insert(gtk::pango::AttrFloat::new_scale(room as f64 / whole as f64 * 0.97));
+            l.set_attributes(Some(&small));
+        }
     });
 }
 

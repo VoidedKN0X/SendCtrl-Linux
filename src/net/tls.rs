@@ -143,6 +143,8 @@ pub fn client_config(id: &Identity, expected: Option<String>) -> anyhow::Result<
 /// An HTTP(S) client for talking to other devices. `expected`: pin the peer's fingerprint.
 pub fn http_client(id: &Identity, expected: Option<String>, timeout: Option<std::time::Duration>) -> anyhow::Result<reqwest::Client> {
     let mut b = reqwest::Client::builder()
+        // (No Referer: after a redirect it would give the full address here to the other server.)
+        .referer(false)
         .use_preconfigured_tls(client_config(id, expected)?)
         .tls_info(true)
         .no_proxy()

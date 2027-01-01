@@ -1,4 +1,5 @@
 {
+"Reduce transparency": "Réduire la transpa­rence",
 "GOOGLE-FREE · TELEMETRY-FREE · ARM64": "SANS GOOGLE · SANS TÉLÉMÉTRIE · ARM64",
 "Touch the fingerprint sensor": "Touchez le capteur d'empreintes",
 "Confirm with your phone's password": "Confirmez avec le mot de passe de votre téléphone",
@@ -8,7 +9,7 @@
  "A browser wants the shared files": "Un navigateur demande les fichiers partagés",
  "A solid tab bar instead of a see-through one": "Une barre d'onglets opaque au lieu d'une barre transparente",
  "Accept": "Accepter",
- "Accept automatically": "Accepter automatique­ment",
+ "Accept automatically": "Accepter automa­tique­ment",
  "Add": "Ajouter",
  "Add by address": "Ajouter par adresse",
  "Add files": "Ajouter des fichiers",
@@ -17,7 +18,7 @@
  "Another device answers at {name}'s address now": "Un autre appareil répond maintenant à l'adresse de {name}",
  "Ask for an app PIN (and optionally your fingerprint) when opening SendCtrl. Receiving in the background keeps working": "Demander un code PIN d'application (et éventuellement votre empreinte) à l'ouverture de SendCtrl. La réception en arrière-plan continue de fonctionner",
  "Asking every address on this network…": "Interrogation de chaque adresse de ce réseau…",
- "Auto finish": "Terminer automatique­ment",
+ "Auto finish": "Terminer automa­tique­ment",
  "Back to Downloads/SendCtrl": "Revenir à Téléchargements/SendCtrl",
  "Background": "Arrière-plan",
  "Black": "Noir",
